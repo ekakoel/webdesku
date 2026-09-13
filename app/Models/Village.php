@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -128,6 +128,11 @@ class Village extends Model
         return $this->hasMany(VillagePopulationStat::class);
     }
 
+    public function populationDemographics(): HasMany
+    {
+        return $this->hasMany(VillagePopulationDemographic::class);
+    }
+
     public function landUseAreas(): HasMany
     {
         return $this->hasMany(VillageLandUseArea::class);
@@ -146,6 +151,21 @@ class Village extends Model
     public function infographicItems(): HasMany
     {
         return $this->hasMany(VillageInfographicItem::class);
+    }
+
+    public function sdgsScores(): HasMany
+    {
+        return $this->hasMany(VillageSdgsScore::class);
+    }
+
+    public function sdgsCalculationRuns(): HasMany
+    {
+        return $this->hasMany(VillageSdgsCalculationRun::class)->orderByDesc('year')->orderByDesc('id');
+    }
+
+    public function sdgsIndicatorValues(): HasMany
+    {
+        return $this->hasMany(VillageSdgsIndicatorValue::class)->orderByDesc('year')->orderByDesc('id');
     }
 
     public function transparencyItems(): HasMany

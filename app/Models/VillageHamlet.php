@@ -21,4 +21,9 @@ class VillageHamlet extends Model
     {
         return $this->hasMany(VillageHouseholdWelfare::class);
     }
+
+    public function populationDemographics(): HasMany
+    {
+        return $this->hasMany(VillagePopulationDemographic::class);
+    }
 }

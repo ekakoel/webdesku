@@ -195,7 +195,7 @@ Untuk setiap dataset tentukan: `USE EXISTING` → `CALCULATE` →
 -   [x] Source/unit jelas.
 -   [x] `Data belum tersedia` tidak menjadi `0`.
 -   [x] Tidak ada data pribadi pada public export.
--   [-] Upgrade package Excel diperlukan sebelum gate ini dapat ditutup. Paket terkunci saat audit adalah `maatwebsite/excel` v1.1.5 (untuk Laravel 4/PHPExcel), tidak kompatibel atau terdaftar pada Laravel 12; upgrade ke rilis Laravel-kompatibel diblokir karena PHP CLI tidak memiliki ekstensi `zip`. Export `.xls` streaming saat ini tetap memakai payload `StatisticsService` dan telah diuji, tetapi belum dapat diklaim memakai package yang kompatibel.
+-   [x] Dependency writer Excel telah dimigrasikan ke `phpoffice/phpspreadsheet` yang kompatibel dengan PHP 8.2 dan ekstensi `zip` tersedia. Export statistik lama tetap berupa streamed `.xls` dari `StatisticsService` hingga ada pekerjaan khusus untuk memigrasikannya ke workbook `.xlsx`.
 -   [x] Excel menggunakan dataset yang sama dengan web/PDF.
 
 ## PHASE 8 --- UI/UX

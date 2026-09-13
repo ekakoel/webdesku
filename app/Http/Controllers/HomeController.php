@@ -14,19 +14,24 @@ use App\Models\Village;
 use App\Models\VillageApbdesDocument;
 use App\Models\VillageApbdesItem;
 use App\Models\VillageAsset;
+use App\Models\VillageHamlet;
 use App\Models\VillageHeadMessage;
 use App\Models\VillageInfographicItem;
 use App\Models\VillageInstagramPost;
 use App\Models\VillageLandUseArea;
 use App\Models\VillageOfficial;
 use App\Models\VillagePopulation;
+use App\Models\VillagePopulationDemographic;
 use App\Models\VillagePopulationStat;
 use App\Models\VillageProfilePage;
+use App\Models\VillageSdgsScore;
 use App\Models\VillageService;
 use App\Models\VillageTransparencyDocument;
 use App\Models\VillageTransparencyItem;
 use App\Services\StatisticsService;
+use App\Services\VillageInformationService;
 use App\Support\ModuleManager;
+use App\Support\SdgsGoals;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,6 +48,24 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class HomeController extends Controller
 {
+    private const INFOGRAPHIC_TABS = [
+        'geografi' => ['label' => 'Geografi & Iklim'],
+        'kependudukan' => ['label' => 'Kependudukan'],
+        'infrastruktur' => ['label' => 'Infrastruktur'],
+        'ekonomi' => ['label' => 'Ekonomi'],
+        'pemerintahan' => ['label' => 'Pemerintahan Desa'],
+        'kesehatan' => ['label' => 'Kesehatan'],
+        'sdgs' => ['label' => 'SDGs Desa'],
+        'aset' => ['label' => 'Aset Desa'],
+    ];
+
+    private const INFOGRAPHIC_POPULATION_STAT_CATEGORIES = [
+        VillagePopulationStat::CATEGORY_AGAMA,
+        VillagePopulationStat::CATEGORY_PENDIDIKAN,
+        VillagePopulationStat::CATEGORY_PEKERJAAN,
+        VillagePopulationStat::CATEGORY_UMUR,
+    ];
+
     public function index(): View
     {
         $village = $this->currentVillage();
@@ -174,8 +197,8 @@ class HomeController extends Controller
     {
         $village = $this->currentVillage();
 
-        if (!Schema::hasTable('news')) {
-            throw new ModelNotFoundException();
+        if (! Schema::hasTable('news')) {
+            throw new ModelNotFoundException;
         }
 
         $news = $this->publishedNewsQuery($village)
@@ -211,7 +234,7 @@ class HomeController extends Controller
         $activeMonth = $this->resolveMonth($monthInput);
         $activeDay = $this->resolveDay($dayInput);
 
-        if (!Schema::hasTable('agendas')) {
+        if (! Schema::hasTable('agendas')) {
             return view('web.agenda.index', [
                 'village' => $village,
                 'agendas' => $this->emptyPaginator(),
@@ -296,12 +319,12 @@ class HomeController extends Controller
     {
         $village = $this->currentVillage();
 
-        if (Schema::hasColumn('agendas', 'is_published') && !$agenda->is_published) {
-            throw new ModelNotFoundException();
+        if (Schema::hasColumn('agendas', 'is_published') && ! $agenda->is_published) {
+            throw new ModelNotFoundException;
         }
 
         if ($village && $agenda->village_id !== $village->id) {
-            throw new ModelNotFoundException();
+            throw new ModelNotFoundException;
         }
 
         $relatedAgendas = $this->publishedAgendasQuery($village)
@@ -331,8 +354,8 @@ class HomeController extends Controller
     {
         $village = $this->currentVillage();
 
-        if (!Schema::hasTable('services')) {
-            throw new ModelNotFoundException();
+        if (! Schema::hasTable('services')) {
+            throw new ModelNotFoundException;
         }
 
         $service = $this->publishedServicesQuery($village)
@@ -350,7 +373,7 @@ class HomeController extends Controller
     {
         $village = $this->currentVillage();
 
-        if (!Schema::hasTable('services') || !Schema::hasTable('service_requests')) {
+        if (! Schema::hasTable('services') || ! Schema::hasTable('service_requests')) {
             return back()->withErrors(['service' => 'Modul layanan belum aktif.']);
         }
 
@@ -405,8 +428,8 @@ class HomeController extends Controller
 
     public function serviceReceipt(string $token)
     {
-        if (!Schema::hasTable('service_requests')) {
-            throw new ModelNotFoundException();
+        if (! Schema::hasTable('service_requests')) {
+            throw new ModelNotFoundException;
         }
 
         $request = ServiceRequest::query()
@@ -461,7 +484,7 @@ class HomeController extends Controller
     public function complaintStore(Request $request): RedirectResponse
     {
         $village = $this->currentVillage();
-        if (!$village || !Schema::hasTable('complaints')) {
+        if (! $village || ! Schema::hasTable('complaints')) {
             return back()->withErrors(['complaint' => 'Modul pengaduan belum aktif.'])->withInput();
         }
 
@@ -643,7 +666,7 @@ class HomeController extends Controller
     {
         $village = $this->currentVillage();
         $tab = (string) request()->query('tab', 'apbdes');
-        if (!in_array($tab, ['apbdes', 'dokumen'], true)) {
+        if (! in_array($tab, ['apbdes', 'dokumen'], true)) {
             $tab = 'apbdes';
         }
         $year = (int) request()->query('year', 0);
@@ -702,112 +725,9 @@ class HomeController extends Controller
         ]);
     }
 
-    public function infografis(): View
+    public function infografis(Request $request, VillageInformationService $villageInformationService): View
     {
-        $village = $this->currentVillage();
-        $tab = (string) request()->query('tab', 'aset');
-        if (!in_array($tab, ['aset', 'penduduk', 'lainnya'], true)) {
-            $tab = 'aset';
-        }
-        $type = (string) request()->query('type', 'all');
-        $keyword = trim((string) request()->query('q', ''));
-        $year = (int) request()->query('year', 0);
-        $infographicGovernanceMeta = $this->buildInfographicGovernanceMeta($village);
-
-        $assets = $this->emptyPaginator();
-        $mapItems = collect();
-        if (Schema::hasTable('village_assets')) {
-            $query = $this->publishedAssetsQuery($village)
-                ->when($type !== 'all', fn (Builder $builder) => $builder->where('type', $type))
-                ->when($keyword !== '', function (Builder $builder) use ($keyword) {
-                    $builder->where(function (Builder $subQuery) use ($keyword) {
-                        $subQuery->where('name', 'like', "%{$keyword}%")
-                            ->orWhere('subcategory', 'like', "%{$keyword}%")
-                            ->orWhere('address', 'like', "%{$keyword}%");
-                    });
-                });
-
-            $mapItems = (clone $query)
-                ->whereNotNull('latitude')
-                ->whereNotNull('longitude')
-                ->take(400)
-                ->get()
-                ->map(function (VillageAsset $asset) {
-                    return [
-                        'id' => $asset->id,
-                        'name' => $asset->name,
-                        'type' => $asset->type,
-                        'type_label' => $asset->typeLabel(),
-                        'color' => $asset->typeColor(),
-                        'subcategory' => $asset->subcategory,
-                        'description' => Str::limit(strip_tags((string) $asset->description), 180),
-                        'address' => $asset->address,
-                        'latitude' => $asset->latitude,
-                        'longitude' => $asset->longitude,
-                        'map_url' => $asset->map_url,
-                        'icon_url' => $asset->icon_url,
-                        'contact_person' => $asset->contact_person,
-                        'contact_phone' => $asset->contact_phone,
-                    ];
-                })
-                ->values();
-
-            $assets = $query->paginate(6)->withQueryString();
-        }
-
-        $populations = Schema::hasTable('village_populations')
-            ? $this->publishedPopulationQuery($village)->orderByDesc('year')->orderBy('sort_order')->get()
-            : collect();
-        $populationYears = $populations->pluck('year')->unique()->sortDesc()->values();
-        $selectedPopulationYear = $tab === 'penduduk' && $year > 0 ? $year : null;
-        $populationVisibleRows = $selectedPopulationYear
-            ? $populations->where('year', $selectedPopulationYear)->values()
-            : $populations->values();
-        $latestPopulation = $populationVisibleRows->first() ?: $populations->first();
-
-        $populationChartItems = $populationVisibleRows
-            ->sortBy('year')
-            ->values()
-            ->map(fn (VillagePopulation $item) => [
-            'year' => (string) $item->year,
-            'male' => (int) $item->male,
-            'female' => (int) $item->female,
-        ])->values();
-        $populationStatsByCategory = $this->resolveLatestPopulationStatsByCategory($village, $selectedPopulationYear);
-
-        $apbdesData = $this->resolveApbdesDataset($village, $year);
-        $apbdesYears = $apbdesData['years'];
-        $selectedYear = $apbdesData['selected_year'];
-        $apbdesItems = $apbdesData['items'];
-        $apbdesSummary = $apbdesData['summary'];
-
-        $otherInfographics = Schema::hasTable('village_infographic_items')
-            ? $this->publishedOtherInfographicQuery($village)->orderBy('sort_order')->get()
-            : collect();
-
-        return view('web.infographics.index', [
-            'village' => $village,
-            'assets' => $assets,
-            'assetMapItems' => $mapItems,
-            'populations' => $populations,
-            'populationChartItems' => $populationChartItems,
-            'populationStatsByCategory' => $populationStatsByCategory,
-            'populationYears' => $populationYears,
-            'selectedPopulationYear' => $selectedPopulationYear,
-            'latestPopulation' => $latestPopulation,
-            'populationVisibleRows' => $populationVisibleRows,
-            'apbdesItems' => $apbdesItems,
-            'apbdesSummary' => $apbdesSummary,
-            'apbdesYears' => $apbdesYears,
-            'selectedYear' => $selectedYear > 0 ? $selectedYear : null,
-            'otherInfographics' => $otherInfographics,
-            'tab' => $tab,
-            'type' => $type,
-            'keyword' => $keyword,
-            'year' => $year > 0 ? $year : null,
-            'typeOptions' => VillageAsset::typeOptions(),
-            'infographicGovernanceMeta' => $infographicGovernanceMeta,
-        ]);
+        return view('web.infographics.index', $villageInformationService->build($this->currentVillage(), $request->only(['tab', 'type', 'q', 'year'])));
     }
 
     public function galeri(): View
@@ -876,20 +796,20 @@ class HomeController extends Controller
     public function regulationDownload(Announcement $announcement)
     {
         if ($announcement->type !== Announcement::TYPE_PERATURAN) {
-            throw new ModelNotFoundException();
+            throw new ModelNotFoundException;
         }
 
-        if (Schema::hasColumn('announcements', 'is_published') && !$announcement->is_published) {
-            throw new ModelNotFoundException();
+        if (Schema::hasColumn('announcements', 'is_published') && ! $announcement->is_published) {
+            throw new ModelNotFoundException;
         }
 
         $village = $this->currentVillage();
         if ($village && $announcement->village_id !== $village->id) {
-            throw new ModelNotFoundException();
+            throw new ModelNotFoundException;
         }
 
-        if (!$announcement->hasLocalAttachment() || !$announcement->attachment_path || !Storage::disk('public')->exists($announcement->attachment_path)) {
-            throw new ModelNotFoundException();
+        if (! $announcement->hasLocalAttachment() || ! $announcement->attachment_path || ! Storage::disk('public')->exists($announcement->attachment_path)) {
+            throw new ModelNotFoundException;
         }
 
         $downloadName = $announcement->attachment_name ?: basename($announcement->attachment_path);
@@ -904,14 +824,14 @@ class HomeController extends Controller
         return view('web.page', [
             'title' => 'Kontak',
             'description' => $village?->address
-                ? "Alamat: {$village->address}. Telepon: ".($village->phone ?? '-').". Email: ".($village->email ?? '-').'.'
+                ? "Alamat: {$village->address}. Telepon: ".($village->phone ?? '-').'. Email: '.($village->email ?? '-').'.'
                 : 'Informasi kontak kantor desa.',
         ]);
     }
 
     private function currentVillage(): ?Village
     {
-        if (!Schema::hasTable('villages')) {
+        if (! Schema::hasTable('villages')) {
             return null;
         }
 
@@ -922,12 +842,12 @@ class HomeController extends Controller
 
     private function villageLogoPath(?Village $village): ?string
     {
-        if (!extension_loaded('gd')) {
+        if (! extension_loaded('gd')) {
             return null;
         }
 
         $logo = trim((string) ($village?->logo ?? ''));
-        if ($logo !== '' && !Str::startsWith($logo, ['http://', 'https://', '//'])) {
+        if ($logo !== '' && ! Str::startsWith($logo, ['http://', 'https://', '//'])) {
             $path = Storage::disk('public')->path($logo);
             if (is_file($path)) {
                 return $path;
@@ -1023,6 +943,7 @@ class HomeController extends Controller
                 ->get()
                 ->map(function (VillageLandUseArea $row) {
                     $unit = trim((string) ($row->unit ?: 'Ha'));
+
                     return [
                         'label' => (string) $row->label,
                         'value' => number_format((float) $row->area_value, 2, ',', '.').' '.$unit,
@@ -1118,7 +1039,7 @@ class HomeController extends Controller
 
     private function mergeProfilePageData(array $base, ?VillageProfilePage $page): array
     {
-        if (!$page) {
+        if (! $page) {
             return $base;
         }
 
@@ -1295,9 +1216,9 @@ class HomeController extends Controller
             ->when($village, fn (Builder $query) => $query->where('village_id', $village->id));
     }
 
-    private function resolveLatestPopulationStatsByCategory(?Village $village, ?int $year = null): \Illuminate\Support\Collection
+    private function resolveLatestPopulationStatsByCategory(?Village $village, ?int $year = null, ?array $categories = null): \Illuminate\Support\Collection
     {
-        if (!$village || !Schema::hasTable('village_population_stats')) {
+        if (! $village || ! Schema::hasTable('village_population_stats')) {
             return collect();
         }
 
@@ -1310,6 +1231,7 @@ class HomeController extends Controller
 
         return $this->publishedPopulationStatsQuery($village)
             ->where('year', $activeYear)
+            ->when($categories, fn (Builder $query) => $query->whereIn('category', $categories))
             ->orderBy('category')
             ->orderBy('sort_order')
             ->orderBy('label')
@@ -1317,11 +1239,373 @@ class HomeController extends Controller
             ->groupBy('category');
     }
 
+    private function populationSummary(?VillagePopulation $population): array
+    {
+        if (! $population) {
+            return [
+                'available' => false,
+                'gender_ratio' => null,
+            ];
+        }
+
+        $female = (int) $population->female;
+
+        return [
+            'available' => true,
+            'gender_ratio' => $female > 0 ? ((int) $population->male / $female) * 100 : null,
+        ];
+    }
+
+    private function publishedPopulationDemographicsQuery(?Village $village): Builder
+    {
+        return VillagePopulationDemographic::query()
+            ->where('is_published', true)
+            ->when($village, fn (Builder $query) => $query->where('village_id', $village->id));
+    }
+
+    private function populationDemographicSegments(?Village $village, ?int $year, string $dimension): \Illuminate\Support\Collection
+    {
+        if (! $village || ! $year || ! Schema::hasTable('village_population_demographics')) {
+            return collect();
+        }
+
+        $rows = $this->publishedPopulationDemographicsQuery($village)
+            ->when($dimension === VillagePopulationDemographic::DIMENSION_HAMLET, fn (Builder $query) => $query->with('hamlet'))
+            ->where('year', $year)
+            ->where('dimension', $dimension)
+            ->orderBy('sort_order')
+            ->orderBy('segment_label')
+            ->orderBy('id')
+            ->get()
+            ->filter(function (VillagePopulationDemographic $row) use ($dimension) {
+                return $dimension === VillagePopulationDemographic::DIMENSION_HAMLET
+                    ? $row->hamlet?->name !== null
+                    : trim((string) $row->segment_label) !== '';
+            });
+
+        return $rows->groupBy(fn (VillagePopulationDemographic $row) => $dimension === VillagePopulationDemographic::DIMENSION_HAMLET
+            ? 'hamlet-'.$row->village_hamlet_id
+            : $row->segment_key)
+            ->map(function ($segmentRows) use ($dimension) {
+                $first = $segmentRows->first();
+                $male = (int) $segmentRows->where('gender', VillagePopulationDemographic::GENDER_LAKI_LAKI)->sum('value');
+                $female = (int) $segmentRows->where('gender', VillagePopulationDemographic::GENDER_PEREMPUAN)->sum('value');
+
+                return [
+                    'key' => $dimension === VillagePopulationDemographic::DIMENSION_HAMLET ? $first->village_hamlet_id : $first->segment_key,
+                    'label' => $dimension === VillagePopulationDemographic::DIMENSION_HAMLET ? $first->hamlet->name : $first->segment_label,
+                    'male' => $male,
+                    'female' => $female,
+                    'total' => $male + $female,
+                ];
+            })
+            ->values();
+    }
+
+    private function householdHeadGender(?Village $village, ?int $year): array
+    {
+        if (! $village || ! $year || ! Schema::hasTable('village_population_stats')) {
+            return ['available' => false, 'male' => 0, 'female' => 0, 'total' => 0];
+        }
+
+        $rows = $this->publishedPopulationStatsQuery($village)
+            ->where('year', $year)
+            ->where('category', VillagePopulationStat::CATEGORY_KEPALA_KELUARGA_GENDER)
+            ->orderBy('sort_order')
+            ->orderBy('label')
+            ->get();
+        $male = (int) $rows->filter(fn (VillagePopulationStat $row) => $this->populationGenderFromLabel($row->label) === VillagePopulationDemographic::GENDER_LAKI_LAKI)->sum('value');
+        $female = (int) $rows->filter(fn (VillagePopulationStat $row) => $this->populationGenderFromLabel($row->label) === VillagePopulationDemographic::GENDER_PEREMPUAN)->sum('value');
+
+        return [
+            'available' => $rows->isNotEmpty(),
+            'male' => $male,
+            'female' => $female,
+            'total' => $male + $female,
+        ];
+    }
+
+    private function populationGenderFromLabel(?string $label): ?string
+    {
+        $normalized = str_replace(['-', '_'], ' ', Str::lower(Str::ascii(trim((string) $label))));
+        $normalized = Str::squish($normalized);
+
+        return match ($normalized) {
+            'laki laki', 'laki' => VillagePopulationDemographic::GENDER_LAKI_LAKI,
+            'perempuan' => VillagePopulationDemographic::GENDER_PEREMPUAN,
+            default => null,
+        };
+    }
+
+    private function populationQualityWarnings(?VillagePopulation $population, array $demographics, array $householdHeadGender): array
+    {
+        if (! $population) {
+            return [];
+        }
+
+        $warnings = [];
+        foreach ([
+            'hamlet' => 'Jumlah penduduk menurut Dusun/Banjar belum sama dengan ringkasan penduduk.',
+            'citizenship' => 'Jumlah penduduk menurut kewarganegaraan belum sama dengan ringkasan penduduk.',
+        ] as $key => $message) {
+            $rows = $demographics[$key] ?? collect();
+            if ($rows->isNotEmpty() && ((int) $rows->sum('male') !== (int) $population->male || (int) $rows->sum('female') !== (int) $population->female)) {
+                $warnings[] = $message;
+            }
+        }
+
+        $ethnicityRows = $demographics['ethnicity'] ?? collect();
+        if ($ethnicityRows->isNotEmpty() && (int) $ethnicityRows->sum('total') !== $population->total()) {
+            $warnings[] = 'Jumlah penduduk menurut suku/etnis belum sama dengan total penduduk.';
+        }
+
+        if ($householdHeadGender['available'] && $householdHeadGender['total'] !== (int) $population->households) {
+            $warnings[] = 'Total kepala keluarga berdasarkan jenis kelamin berbeda dari jumlah KK pada ringkasan penduduk.';
+        }
+
+        return $warnings;
+    }
+
     private function publishedLandUseQuery(?Village $village): Builder
     {
         return VillageLandUseArea::query()
             ->when(Schema::hasColumn('village_land_use_areas', 'is_published'), fn (Builder $query) => $query->where('is_published', true))
             ->when($village, fn (Builder $query) => $query->where('village_id', $village->id));
+    }
+
+    private function geographyData(?Village $village, ?int $requestedYear): array
+    {
+        $hamletCount = null;
+        if ($village && Schema::hasTable('village_hamlets')) {
+            $hamletCount = VillageHamlet::query()
+                ->where('village_id', $village->id)
+                ->where('is_active', true)
+                ->count();
+        }
+
+        $landUseYear = $requestedYear;
+        $landUseItems = collect();
+        if ($village && Schema::hasTable('village_land_use_areas')) {
+            $landUseQuery = $this->publishedLandUseQuery($village);
+            if ($landUseYear === null) {
+                $landUseYear = $landUseQuery->whereNotNull('fiscal_year')->max('fiscal_year');
+            }
+
+            $landUseItems = $this->publishedLandUseQuery($village)
+                ->when($landUseYear !== null, fn (Builder $query) => $query->where('fiscal_year', $landUseYear), fn (Builder $query) => $query->whereNull('fiscal_year'))
+                ->orderBy('sort_order')
+                ->orderBy('label')
+                ->get();
+        }
+
+        $climateYear = $requestedYear;
+        $climateItems = collect();
+        if ($village && Schema::hasTable('village_infographic_items')) {
+            $climateQuery = $this->publishedOtherInfographicQuery($village)
+                ->where('category', 'geografi_iklim');
+            if ($climateYear === null) {
+                $climateYear = (clone $climateQuery)->whereNotNull('year')->max('year');
+            }
+
+            $climateItems = $climateQuery
+                ->where(function (Builder $query) use ($climateYear) {
+                    $query->whereNull('year');
+
+                    if ($climateYear !== null) {
+                        $query->orWhere('year', $climateYear);
+                    }
+                })
+                ->orderBy('sort_order')
+                ->orderBy('title')
+                ->get();
+        }
+
+        return [
+            'area_km2' => $village?->area_km2 === null ? null : (float) $village->area_km2,
+            'hamlet_count' => $hamletCount,
+            'land_use_items' => $landUseItems,
+            'land_use_year' => $landUseYear === null ? null : (int) $landUseYear,
+            'climate_items' => $climateItems,
+            'climate_year' => $climateYear === null ? null : (int) $climateYear,
+            'latitude' => $village?->latitude === null ? null : (float) $village->latitude,
+            'longitude' => $village?->longitude === null ? null : (float) $village->longitude,
+        ];
+    }
+
+    private function infrastructureData(?Village $village): array
+    {
+        $sections = [
+            'pendidikan' => ['label' => 'Sarana Pendidikan', 'empty_message' => 'Data sarana pendidikan belum tersedia.'],
+            'kesehatan' => ['label' => 'Sarana Kesehatan', 'empty_message' => 'Data sarana kesehatan belum tersedia.'],
+            'tempat_ibadah' => ['label' => 'Tempat Ibadah', 'empty_message' => 'Data tempat ibadah belum tersedia.'],
+        ];
+
+        $assetsByType = collect();
+        if ($village && Schema::hasTable('village_assets')) {
+            $assetsByType = $this->publishedAssetsQuery($village)
+                ->whereIn('type', array_keys($sections))
+                ->get()
+                ->groupBy('type');
+        }
+
+        foreach ($sections as $type => &$section) {
+            $section['items'] = $assetsByType->get($type, collect())->values();
+            $section['count'] = $section['items']->count();
+        }
+        unset($section);
+
+        return $sections;
+    }
+
+    private function economyData(?Village $village, ?int $requestedYear): array
+    {
+        $facilities = collect();
+        if ($village && Schema::hasTable('village_assets')) {
+            $facilities = $this->publishedAssetsQuery($village)
+                ->whereIn('type', ['umkm', 'pasar'])
+                ->get();
+        }
+
+        $economicYears = collect();
+        $jpsItems = collect();
+        $cooperativeItems = collect();
+        $resolvedYear = $requestedYear;
+        if ($village && Schema::hasTable('village_infographic_items')) {
+            $economicItems = $this->publishedOtherInfographicQuery($village)
+                ->whereIn('category', ['ekonomi_jps', 'ekonomi_koperasi']);
+            $economicYears = (clone $economicItems)
+                ->whereNotNull('year')
+                ->select('year')
+                ->distinct()
+                ->orderByDesc('year')
+                ->pluck('year');
+            $resolvedYear ??= $economicYears->first();
+
+            if ($resolvedYear !== null) {
+                $itemsByCategory = $economicItems
+                    ->where('year', $resolvedYear)
+                    ->orderBy('sort_order')
+                    ->orderBy('title')
+                    ->get()
+                    ->groupBy('category');
+                $jpsItems = $itemsByCategory->get('ekonomi_jps', collect())->values();
+                $cooperativeItems = $itemsByCategory->get('ekonomi_koperasi', collect())->values();
+            }
+        }
+
+        return [
+            'facilities' => $facilities,
+            'umkm_count' => $facilities->where('type', 'umkm')->count(),
+            'market_count' => $facilities->where('type', 'pasar')->count(),
+            'economic_years' => $economicYears,
+            'resolved_year' => $resolvedYear === null ? null : (int) $resolvedYear,
+            'jps_items' => $jpsItems,
+            'cooperative_items' => $cooperativeItems,
+            'cooperative_total' => $cooperativeItems->sum(fn (VillageInfographicItem $item) => (float) $item->value),
+        ];
+    }
+
+    private function governmentData(?Village $village, int $requestedYear): array
+    {
+        $officials = $village && Schema::hasTable('village_officials')
+            ? $this->publishedOfficialsQuery($village)->get()
+            : collect();
+        $apbdes = $this->resolveApbdesDataset($village, $requestedYear);
+        $regulations = $village && Schema::hasTable('announcements')
+            ? $this->publishedRegulationsQuery($village)->take(24)->get()
+            : collect();
+
+        return [
+            'officials' => $officials,
+            'apbdes_years' => $apbdes['years'],
+            'apbdes_year' => $apbdes['selected_year'],
+            'apbdes_items' => $apbdes['items'],
+            'apbdes_summary' => $apbdes['summary'],
+            'regulations' => $regulations,
+        ];
+    }
+
+    private function healthData(?Village $village, ?int $requestedYear): array
+    {
+        $healthYears = collect();
+        $resolvedYear = $requestedYear;
+        $items = collect();
+
+        if ($village && Schema::hasTable('village_infographic_items')) {
+            $diseaseQuery = $this->publishedOtherInfographicQuery($village)
+                ->where('category', 'kesehatan_penyakit');
+            $healthYears = (clone $diseaseQuery)
+                ->whereNotNull('year')
+                ->select('year')
+                ->distinct()
+                ->orderByDesc('year')
+                ->pluck('year');
+            $resolvedYear ??= $healthYears->first();
+
+            if ($resolvedYear !== null) {
+                $items = $diseaseQuery
+                    ->where('year', $resolvedYear)
+                    ->orderBy('sort_order')
+                    ->orderBy('title')
+                    ->get()
+                    ->map(fn (VillageInfographicItem $item) => [
+                        'title' => $item->title,
+                        'value' => (float) $item->value,
+                        'unit' => $item->unit,
+                    ])
+                    ->values();
+            }
+        }
+
+        $units = $items->pluck('unit')->filter()->unique()->values();
+        $totalCases = $units->count() === 1 && $units->first() === 'kasus'
+            ? $items->sum('value')
+            : null;
+
+        return [
+            'years' => $healthYears,
+            'resolved_year' => $resolvedYear === null ? null : (int) $resolvedYear,
+            'items' => $items,
+            'total_cases' => $totalCases,
+        ];
+    }
+
+    private function sdgsData(?Village $village, ?int $requestedYear): array
+    {
+        $years = collect();
+        $resolvedYear = $requestedYear;
+        $snapshot = null;
+
+        if ($village && Schema::hasTable('village_sdgs_scores')) {
+            $query = VillageSdgsScore::query()
+                ->where('village_id', $village->id)
+                ->where('is_published', true);
+            $years = (clone $query)->orderByDesc('year')->pluck('year');
+            $resolvedYear ??= $years->first();
+            $snapshot = $resolvedYear === null
+                ? null
+                : $query->where('year', $resolvedYear)->with('goalScores')->first();
+        }
+
+        $scores = $snapshot?->goalScores->keyBy('goal_number') ?? collect();
+        $goals = collect(SdgsGoals::presentation())
+            ->map(fn (array $goal) => [
+                ...$goal,
+                'score' => $scores->has($goal['number']) ? (float) $scores->get($goal['number'])->score : null,
+                'available' => $scores->has($goal['number']),
+            ])
+            ->values();
+
+        return [
+            'years' => $years,
+            'resolved_year' => $resolvedYear === null ? null : (int) $resolvedYear,
+            'overall_score' => $snapshot ? (float) $snapshot->overall_score : null,
+            'source' => $snapshot?->source,
+            'score_mode' => $snapshot?->score_mode ?? VillageSdgsScore::SCORE_MODE_LEGACY_UNVERIFIED,
+            'authority' => $snapshot?->authority,
+            'official_reference' => $snapshot?->official_reference,
+            'goals' => $goals,
+        ];
     }
 
     private function publishedApbdesQuery(?Village $village): Builder
@@ -1333,7 +1617,7 @@ class HomeController extends Controller
 
     private function resolveApbdesDataset(?Village $village, int $requestedYear = 0): array
     {
-        if (!Schema::hasTable('village_apbdes_items')) {
+        if (! Schema::hasTable('village_apbdes_items')) {
             return [
                 'years' => collect(),
                 'selected_year' => null,
@@ -1454,7 +1738,7 @@ class HomeController extends Controller
 
     private function latestPublishedTableUpdate(string $table, ?int $villageId, ?string $publishedColumn = null): ?string
     {
-        if (!Schema::hasTable($table) || !Schema::hasColumn($table, 'updated_at')) {
+        if (! Schema::hasTable($table) || ! Schema::hasColumn($table, 'updated_at')) {
             return null;
         }
 

@@ -31,6 +31,7 @@
             ...($infographicsModuleEnabled ? [
                 ['route' => 'admin.village-assets.index', 'label' => 'Kelola Aset Desa (Map)'],
                 ['route' => 'admin.village-populations.index', 'label' => 'Kelola Penduduk (Infografis)'],
+                ['route' => 'admin.village-sdgs-scores.index', 'label' => 'Kelola SDGs Desa'],
                 
                 
                 
@@ -45,6 +46,7 @@
         ],
         'Statistik & Data' => [
             ['route' => 'admin.village-population-stats.index', 'label' => 'Kelola Statistik Penduduk'],
+            ...($infographicsModuleEnabled ? [['route' => 'admin.village-population-demographics.index', 'label' => 'Kelola Demografi Penduduk']] : []),
             ...($desilModuleEnabled ? [
                 ['route' => 'admin.village-household-welfares.index', 'label' => 'Kelola Data Desil'],
             ] : []),

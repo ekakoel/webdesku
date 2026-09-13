@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class VillageAssetController extends Controller
@@ -44,7 +45,7 @@ class VillageAssetController extends Controller
     public function create(): View
     {
         return view('admin.village-assets.create', [
-            'asset' => new VillageAsset(),
+            'asset' => new VillageAsset,
             'typeOptions' => VillageAsset::typeOptions(),
         ]);
     }
@@ -55,7 +56,7 @@ class VillageAssetController extends Controller
         $this->fillCoordinatesFromMapLink($validated, app(GoogleMapsLinkResolver::class));
 
         $village = Village::query()->first();
-        if (!$village) {
+        if (! $village) {
             return back()->withErrors(['name' => 'Data desa belum tersedia.'])->withInput();
         }
 
@@ -103,7 +104,7 @@ class VillageAssetController extends Controller
         ]);
 
         $resolved = $resolver->resolve($validated['map_url']);
-        if (!$resolved) {
+        if (! $resolved) {
             return response()->json([
                 'ok' => false,
                 'message' => 'Link Google Maps tidak bisa diproses. Pastikan link valid dan dapat diakses.',
@@ -132,7 +133,7 @@ class VillageAssetController extends Controller
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'string', 'max:40'],
+            'type' => ['required', 'string', 'max:40', Rule::in(array_keys(VillageAsset::typeOptions()))],
             'subcategory' => ['nullable', 'string', 'max:120'],
             'description' => ['nullable', 'string'],
             'address' => ['nullable', 'string', 'max:255'],
@@ -154,7 +155,7 @@ class VillageAssetController extends Controller
         }
 
         $resolved = $resolver->resolve($mapUrl);
-        if (!$resolved) {
+        if (! $resolved) {
             return;
         }
 
@@ -195,12 +196,12 @@ class VillageAssetController extends Controller
                     'extratags' => 1,
                 ]);
 
-            if (!$response->ok()) {
+            if (! $response->ok()) {
                 return [];
             }
 
             $json = $response->json();
-            if (!is_array($json)) {
+            if (! is_array($json)) {
                 return [];
             }
 

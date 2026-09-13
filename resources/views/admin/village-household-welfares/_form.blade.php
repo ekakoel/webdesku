@@ -1,4 +1,10 @@
 @csrf
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const examples = { year: 'Contoh: 2026', reference_code: 'Contoh: KK-2026-0001', source: 'Contoh: Profil Desa Tahun 2026', notes: 'Contoh: Catatan tambahan mengenai pembaruan data.' };
+        Object.entries(examples).forEach(([name, placeholder]) => document.querySelector(`[name="${name}"]`)?.setAttribute('placeholder', placeholder));
+    });
+</script>
 @if ($errors->any())
     <div class="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
         {{ $errors->first() }}

@@ -34,6 +34,10 @@ class VillageAsset extends Model
             'label' => 'Kesehatan',
             'color' => '#ec4899',
         ],
+        'tempat_ibadah' => [
+            'label' => 'Tempat Ibadah',
+            'color' => '#8b5cf6',
+        ],
         'lainnya' => [
             'label' => 'Lainnya',
             'color' => '#64748b',
@@ -103,6 +107,6 @@ class VillageAsset extends Model
     {
         $path = (string) ($this->icon_path ?? '');
 
-        return $path !== '' && !Str::startsWith($path, ['http://', 'https://', '//']);
+        return $path !== '' && ! Str::startsWith($path, ['http://', 'https://', '//']);
     }
 }

@@ -78,7 +78,7 @@ Fokus produk adalah stabilitas, keamanan, maintainability, konfigurasi identitas
 ### Supporting Packages
 
 - `barryvdh/laravel-dompdf` untuk PDF
-- `maatwebsite/excel` untuk Excel export
+- `phpoffice/phpspreadsheet` untuk workbook Excel `.xlsx`
 - `simplesoftwareio/simple-qrcode` untuk QR Code
 - `spatie/laravel-sitemap` untuk sitemap
 

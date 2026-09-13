@@ -24,10 +24,10 @@
                         <a href="{{ route('infografis', ['tab' => 'aset']) }}">Reset</a>
                     </form>
                 </div>
-            @elseif ($tab === 'penduduk')
+            @elseif ($tab === 'kependudukan')
                 <div class="page-hero__actions">
                     <form method="GET" action="{{ route('infografis') }}" class="page-hero-filter page-hero-filter--year">
-                        <input type="hidden" name="tab" value="penduduk">
+                        <input type="hidden" name="tab" value="kependudukan">
                         <label for="populationYear">Tahun Data</label>
                         <div>
                             <select id="populationYear" name="year">
@@ -40,13 +40,81 @@
                         </div>
                     </form>
                 </div>
+            @elseif ($tab === 'ekonomi')
+                <div class="page-hero__actions">
+                    <form method="GET" action="{{ route('infografis') }}" class="page-hero-filter page-hero-filter--year">
+                        <input type="hidden" name="tab" value="ekonomi">
+                        <label for="economicYear">Tahun Data</label>
+                        <div>
+                            <select id="economicYear" name="year">
+                                <option value="">Tahun Terbaru</option>
+                                @foreach ($economyData['economic_years'] as $yearOption)
+                                    <option value="{{ $yearOption }}" @selected((int) ($economyData['resolved_year'] ?? 0) === (int) $yearOption)>{{ $yearOption }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit">Tampilkan</button>
+                        </div>
+                    </form>
+                </div>
+            @elseif ($tab === 'pemerintahan')
+                <div class="page-hero__actions">
+                    <form method="GET" action="{{ route('infografis') }}" class="page-hero-filter page-hero-filter--year">
+                        <input type="hidden" name="tab" value="pemerintahan">
+                        <label for="governmentYear">Tahun APB Desa</label>
+                        <div>
+                            <select id="governmentYear" name="year">
+                                <option value="">Tahun Terbaru</option>
+                                @foreach ($governmentData['apbdes_years'] as $yearOption)
+                                    <option value="{{ $yearOption }}" @selected((int) ($governmentData['apbdes_year'] ?? 0) === (int) $yearOption)>{{ $yearOption }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit">Tampilkan</button>
+                        </div>
+                    </form>
+                </div>
+            @elseif ($tab === 'kesehatan')
+                <div class="page-hero__actions">
+                    <form method="GET" action="{{ route('infografis') }}" class="page-hero-filter page-hero-filter--year">
+                        <input type="hidden" name="tab" value="kesehatan">
+                        <label for="healthYear">Tahun Data</label>
+                        <div>
+                            <select id="healthYear" name="year">
+                                <option value="">Tahun Terbaru</option>
+                                @foreach ($healthData['years'] as $yearOption)
+                                    <option value="{{ $yearOption }}" @selected((int) ($healthData['resolved_year'] ?? 0) === (int) $yearOption)>{{ $yearOption }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit">Tampilkan</button>
+                        </div>
+                    </form>
+                </div>
+            @elseif ($tab === 'sdgs')
+                <div class="page-hero__actions">
+                    <form method="GET" action="{{ route('infografis') }}" class="page-hero-filter page-hero-filter--year">
+                        <input type="hidden" name="tab" value="sdgs">
+                        <label for="sdgsYear">Tahun Data</label>
+                        <div>
+                            <select id="sdgsYear" name="year">
+                                <option value="">Tahun Terbaru</option>
+                                @foreach ($sdgsData['years'] as $yearOption)
+                                    <option value="{{ $yearOption }}" @selected((int) ($sdgsData['resolved_year'] ?? 0) === (int) $yearOption)>{{ $yearOption }}</option>
+                                @endforeach
+                            </select>
+                            <button type="submit">Tampilkan</button>
+                        </div>
+                    </form>
+                </div>
             @endif
+            <div class="page-hero__actions">
+                <a href="{{ route('infografis.pdf', request()->query()) }}" class="btn-secondary">Download PDF</a>
+                <a href="{{ route('infografis.excel', request()->query()) }}" class="btn-secondary">Download Excel</a>
+            </div>
         </article>
 
         <div class="infographic-tabs">
-            <a href="{{ route('infografis', ['tab' => 'aset']) }}" class="{{ $tab === 'aset' ? 'is-active' : '' }}">Aset Desa</a>
-            <a href="{{ route('infografis', ['tab' => 'penduduk']) }}" class="{{ $tab === 'penduduk' ? 'is-active' : '' }}">Penduduk</a>
-            <a href="{{ route('infografis', ['tab' => 'lainnya']) }}" class="{{ $tab === 'lainnya' ? 'is-active' : '' }}">Lainnya</a>
+            @foreach ($tabs as $key => $item)
+                <a href="{{ route('infografis', ['tab' => $key]) }}" class="{{ $tab === $key ? 'is-active' : '' }}">{{ $item['label'] }}</a>
+            @endforeach
         </div>
 
     </div>
@@ -186,15 +254,15 @@
             @endif
         </div>
     </section>
-@elseif ($tab === 'penduduk')
+@elseif ($tab === 'kependudukan')
     <section class="section-wrap section-wrap--last">
         <div class="container-grid">
-            @if ($populations->isEmpty())
+            @if (! $populationSummary['available'])
                 <article class="section-card infographic-population-card">
                     <div class="section-head">
-                        <h2>Infografis Penduduk</h2>
+                        <h2>Ringkasan Penduduk</h2>
                     </div>
-                    <p style="margin: 0; color: #6b7280;">Data penduduk belum tersedia.</p>
+                    <p style="margin: 0; color: #6b7280;">Data penduduk belum tersedia untuk tahun yang dipilih.</p>
                 </article>
             @else
                 @php
@@ -229,6 +297,11 @@
                         <small>Perempuan</small>
                         <h3>{{ number_format((int) ($latestPopulation?->female ?? 0), 0, ',', '.') }}</h3>
                         <p>{{ number_format($femalePercent, 1, ',', '.') }}%</p>
+                    </article>
+                    <article class="section-card population-kpi-card">
+                        <small>Rasio Jenis Kelamin</small>
+                        <h3>{{ $populationSummary['gender_ratio'] === null ? 'Tidak tersedia' : number_format($populationSummary['gender_ratio'], 1, ',', '.') }}</h3>
+                        <p>{{ $populationSummary['gender_ratio'] === null ? 'Perempuan bernilai 0' : 'laki-laki per 100 perempuan' }}</p>
                     </article>
                 </div>
 
@@ -266,7 +339,7 @@
                                     </strong>
                                 </li>
                                 <li>
-                                    <span>Rasio L/P</span>
+                                    <span>Perbandingan L/P</span>
                                     <strong>{{ number_format((float) ($latestPopulation?->male ?? 0), 0, ',', '.') }} : {{ number_format((float) ($latestPopulation?->female ?? 0), 0, ',', '.') }}</strong>
                                 </li>
                                 <li>
@@ -284,57 +357,34 @@
                     </div>
                 </div>
 
-                <article class="section-card population-category-card">
-                    <div class="population-chart-card__head">
-                        <h3>Statistik Kategori Penduduk</h3>
-                        <small>Umur, Pendidikan, Pekerjaan, Agama, dan Status Perkawinan</small>
-                    </div>
-                    @if ($populationStatsByCategory->isEmpty())
-                        <p class="population-category-card__empty">Data statistik kategori belum tersedia. Silakan input dari backend menu Kelola Statistik Penduduk.</p>
-                    @else
-                        @php
-                            $categoryMeta = \App\Models\VillagePopulationStat::categoryOptions();
-                        @endphp
-                        <div class="population-category-grid">
-                            @foreach ($populationStatsByCategory as $category => $rows)
-                                @php
-                                    $meta = $categoryMeta[$category] ?? ['label' => ucfirst(str_replace('_', ' ', $category)), 'icon' => 'fa-solid fa-chart-pie', 'color' => '#0c3f7f'];
-                                    $maxValue = (int) $rows->max('value');
-                                    $canvasId = 'populationCategoryChart'.\Illuminate\Support\Str::studly($category);
-                                @endphp
-                                <article class="population-category-panel" style="--category-color: {{ $meta['color'] }}">
-                                    <header>
-                                        <span><i class="{{ $meta['icon'] }}"></i></span>
-                                        <div>
-                                            <h4>{{ $meta['label'] }}</h4>
-                                            <small>{{ $rows->count() }} indikator</small>
-                                        </div>
-                                    </header>
-                                    <ul>
-                                        @foreach ($rows as $row)
-                                            @php
-                                                $percent = $maxValue > 0 ? ($row->value / $maxValue) * 100 : 0;
-                                            @endphp
-                                            <li>
-                                                <div class="population-category-panel__label">
-                                                    <span>{{ $row->label }}</span>
-                                                    <strong>{{ number_format((int) $row->value, 0, ',', '.') }}{{ $row->unit ? ' '.$row->unit : '' }}</strong>
-                                                </div>
-                                                <div class="population-category-panel__bar">
-                                                    <i style="width: {{ number_format($percent, 2, '.', '') }}%"></i>
-                                                </div>
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                    <div class="population-category-panel__chart-wrap">
-                                        <canvas id="{{ $canvasId }}"></canvas>
-                                    </div>
-                                </article>
-                            @endforeach
-                        </div>
-                    @endif
-                </article>
+            @endif
 
+            @if (($populationQualityWarnings ?? []) !== [])
+                <article class="section-card population-table-card">
+                    <div class="population-chart-card__head"><h3>Perlu Verifikasi</h3><small>Perbedaan sumber tidak mengubah data yang ditampilkan.</small></div>
+                    <ul class="population-category-card__empty">@foreach ($populationQualityWarnings as $warning)<li>{{ $warning }}</li>@endforeach</ul>
+                </article>
+            @endif
+
+            @include('web.infographics.partials.population-gender-section', ['title' => 'Penduduk Menurut Dusun/Banjar dan Jenis Kelamin', 'labelColumn' => 'Dusun/Banjar', 'rows' => $populationDemographics['hamlet'], 'year' => $resolvedPopulationYear, 'emptyMessage' => 'Data penduduk menurut Dusun/Banjar belum tersedia untuk tahun '.($resolvedPopulationYear ?? 'yang dipilih').'.'])
+            @include('web.infographics.partials.population-stat-section', ['title' => 'Penduduk Menurut Agama/Kepercayaan', 'labelColumn' => 'Agama/Kepercayaan', 'rows' => $populationStatsByCategory[\App\Models\VillagePopulationStat::CATEGORY_AGAMA], 'year' => $resolvedPopulationYear, 'emptyMessage' => 'Data agama/kepercayaan belum tersedia untuk tahun '.($resolvedPopulationYear ?? 'yang dipilih').'.'])
+            @include('web.infographics.partials.population-gender-section', ['title' => 'Penduduk Menurut Kewarganegaraan dan Jenis Kelamin', 'labelColumn' => 'Kewarganegaraan', 'rows' => $populationDemographics['citizenship'], 'year' => $resolvedPopulationYear, 'emptyMessage' => 'Data penduduk menurut kewarganegaraan belum tersedia untuk tahun '.($resolvedPopulationYear ?? 'yang dipilih').'.'])
+            @include('web.infographics.partials.population-stat-section', ['title' => 'Penduduk Menurut Pendidikan', 'labelColumn' => 'Pendidikan', 'rows' => $populationStatsByCategory[\App\Models\VillagePopulationStat::CATEGORY_PENDIDIKAN], 'year' => $resolvedPopulationYear, 'emptyMessage' => 'Data pendidikan belum tersedia untuk tahun '.($resolvedPopulationYear ?? 'yang dipilih').'.'])
+            @include('web.infographics.partials.population-stat-section', ['title' => 'Penduduk Menurut Pekerjaan', 'labelColumn' => 'Pekerjaan', 'rows' => $populationStatsByCategory[\App\Models\VillagePopulationStat::CATEGORY_PEKERJAAN], 'year' => $resolvedPopulationYear, 'emptyMessage' => 'Data pekerjaan belum tersedia untuk tahun '.($resolvedPopulationYear ?? 'yang dipilih').'.'])
+            @include('web.infographics.partials.population-stat-section', ['title' => 'Penduduk Menurut Kelompok Umur', 'labelColumn' => 'Kelompok Umur', 'rows' => $populationStatsByCategory[\App\Models\VillagePopulationStat::CATEGORY_UMUR], 'year' => $resolvedPopulationYear, 'emptyMessage' => 'Data kelompok umur belum tersedia untuk tahun '.($resolvedPopulationYear ?? 'yang dipilih').'.'])
+
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head"><h3>Kepala Keluarga Menurut Jenis Kelamin</h3><small>Data {{ $resolvedPopulationYear ?? '-' }}</small></div>
+                @if (! $householdHeadGender['available'])
+                    <p class="population-category-card__empty">Data kepala keluarga menurut jenis kelamin belum tersedia untuk tahun {{ $resolvedPopulationYear ?? 'yang dipilih' }}.</p>
+                @else
+                    <div class="population-table-wrap"><table><thead><tr><th>Laki-laki</th><th>Perempuan</th><th>Total</th></tr></thead><tbody><tr><td>{{ number_format($householdHeadGender['male'], 0, ',', '.') }}</td><td>{{ number_format($householdHeadGender['female'], 0, ',', '.') }}</td><td>{{ number_format($householdHeadGender['total'], 0, ',', '.') }}</td></tr></tbody></table></div>
+                @endif
+            </article>
+
+            @include('web.infographics.partials.population-gender-section', ['title' => 'Penduduk Menurut Suku/Etnis', 'labelColumn' => 'Suku/Etnis', 'rows' => $populationDemographics['ethnicity'], 'year' => $resolvedPopulationYear, 'emptyMessage' => 'Data penduduk menurut suku/etnis belum tersedia untuk tahun '.($resolvedPopulationYear ?? 'yang dipilih').'.'])
+
+            @if ($populations->isNotEmpty())
                 <article class="section-card population-table-card">
                     <div class="population-chart-card__head">
                         <h3>Riwayat Data Penduduk</h3>
@@ -368,45 +418,291 @@
             @endif
         </div>
     </section>
-@else
+@elseif ($tab === 'geografi')
     <section class="section-wrap section-wrap--last">
-        <div class="container-grid">
-            @if ($otherInfographics->isEmpty())
-                <article class="section-card" style="padding: 1rem;">
-                    <p style="margin: 0; color: #6b7280;">Data infografis tambahan belum tersedia.</p>
-                </article>
-            @else
-                <div class="infographic-grid">
-                    @foreach ($otherInfographics as $item)
-                        <article class="section-card infographic-card">
-                            <div class="infographic-card__head">
-                                <span style="background: {{ $item->color ?: '#64748b' }}">
-                                    @if (\Illuminate\Support\Str::startsWith((string) $item->icon, 'fa-'))
-                                        <i class="{{ $item->icon }}"></i>
-                                    @else
-                                        {{ $item->icon ?: 'INFO' }}
-                                    @endif
-                                </span>
+        <div class="container-grid page-section-stack">
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head">
+                    <h2>Ringkasan Wilayah</h2>
+                    <small>Data master desa saat ini</small>
+                </div>
+                <div class="population-table-wrap">
+                    <table>
+                        <thead><tr><th>Indikator</th><th>Nilai</th></tr></thead>
+                        <tbody>
+                            <tr><td>Luas Wilayah</td><td>{{ $geographyData['area_km2'] === null ? 'Data luas wilayah belum tersedia.' : number_format($geographyData['area_km2'], 2, ',', '.').' km²' }}</td></tr>
+                            <tr><td>Jumlah Dusun/Banjar Aktif</td><td>{{ $geographyData['hamlet_count'] === null ? 'Data Dusun/Banjar belum tersedia.' : number_format($geographyData['hamlet_count'], 0, ',', '.') }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head">
+                    <h2>Penggunaan Lahan</h2>
+                    <small>{{ $geographyData['land_use_year'] === null ? 'Data penggunaan lahan saat ini' : 'Data penggunaan lahan tahun '.$geographyData['land_use_year'] }}</small>
+                </div>
+                @if ($geographyData['land_use_items']->isEmpty())
+                    <p class="population-category-card__empty">Data penggunaan lahan belum tersedia.</p>
+                @else
+                    <div class="population-table-wrap">
+                        <table>
+                            <thead><tr><th>Jenis Penggunaan</th><th>Luas</th><th>Unit</th></tr></thead>
+                            <tbody>
+                                @foreach ($geographyData['land_use_items'] as $item)
+                                    <tr><td>{{ $item->label }}</td><td>{{ number_format((float) $item->area_value, 2, ',', '.') }}</td><td>{{ $item->unit ?: '-' }}</td></tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </article>
+
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head"><h2>Lokasi Desa</h2><small>Koordinat konfigurasi desa saat ini</small></div>
+                @if ($geographyData['latitude'] === null || $geographyData['longitude'] === null)
+                    <p class="population-category-card__empty">Koordinat desa belum tersedia.</p>
+                @else
+                    <div class="population-table-wrap"><table><thead><tr><th>Koordinat</th></tr></thead><tbody><tr><td>{{ number_format($geographyData['latitude'], 7, ',', '.').', '.number_format($geographyData['longitude'], 7, ',', '.') }}</td></tr></tbody></table></div>
+                @endif
+            </article>
+
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head">
+                    <h2>Iklim &amp; Kondisi Geografis</h2>
+                    <small>{{ $geographyData['climate_year'] === null ? 'Indikator umum saat ini' : 'Indikator tahunan '.$geographyData['climate_year'].' dan indikator umum' }}</small>
+                </div>
+                @if ($geographyData['climate_items']->isEmpty())
+                    <p class="population-category-card__empty">Data iklim belum tersedia.</p>
+                @else
+                    <div class="infographic-grid">
+                        @foreach ($geographyData['climate_items'] as $item)
+                            <article class="section-card infographic-card">
+                                <small>{{ $item->year === null ? 'Indikator umum' : 'Tahun '.$item->year }}</small>
                                 <h3>{{ $item->title }}</h3>
-                            </div>
-                            <p>
-                                <strong style="color:#0c3f7f;">{{ $item->value }}</strong>
-                                @if ($item->unit)
-                                    {{ $item->unit }}
+                                <p>{{ $item->value }}{{ $item->unit ? ' '.$item->unit : '' }}</p>
+                                @if ($item->source)
+                                    <small>Sumber: {{ $item->source }}</small>
                                 @endif
-                            </p>
-                            @if (!empty($item->category))
-                                <div class="infographic-card__meta">
-                                    <small>Kategori: {{ $item->categoryLabel() }}</small>
-                                </div>
-                            @endif
-                            @if ($item->description)
-                                <div class="infographic-card__meta"><small>{{ $item->description }}</small></div>
-                            @endif
+                            </article>
+                        @endforeach
+                    </div>
+                @endif
+            </article>
+        </div>
+    </section>
+@elseif ($tab === 'infrastruktur')
+    <section class="section-wrap section-wrap--last">
+        <div class="container-grid page-section-stack">
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head">
+                    <h2>Ringkasan Infrastruktur</h2>
+                    <small>Data aset desa yang dipublikasikan</small>
+                </div>
+                <div class="population-kpi-grid">
+                    @foreach ($infrastructureData as $section)
+                        <article class="section-card population-kpi-card">
+                            <small>{{ $section['label'] }}</small>
+                            <h3>{{ number_format($section['count'], 0, ',', '.') }}</h3>
+                            <p>Lokasi</p>
                         </article>
                     @endforeach
                 </div>
+            </article>
+
+            @foreach ($infrastructureData as $section)
+                <article class="section-card population-table-card">
+                    <div class="population-chart-card__head"><h2>{{ $section['label'] }}</h2><small>{{ number_format($section['count'], 0, ',', '.') }} lokasi</small></div>
+                    @if ($section['items']->isEmpty())
+                        <p class="population-category-card__empty">{{ $section['empty_message'] }}</p>
+                    @else
+                        <div class="population-table-wrap">
+                            <table>
+                                <thead><tr><th>Nama</th><th>Subkategori</th><th>Alamat</th></tr></thead>
+                                <tbody>
+                                    @foreach ($section['items'] as $asset)
+                                        <tr><td>{{ $asset->name }}</td><td>{{ $asset->subcategory ?: '-' }}</td><td>{{ $asset->address ?: '-' }}</td></tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </article>
+            @endforeach
+        </div>
+    </section>
+@elseif ($tab === 'ekonomi')
+    <section class="section-wrap section-wrap--last">
+        <div class="container-grid page-section-stack">
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head"><h2>Ringkasan Ekonomi</h2><small>Sarana ekonomi saat ini dan agregat tahunan</small></div>
+                <div class="population-kpi-grid">
+                    <article class="section-card population-kpi-card"><small>UMKM</small><h3>{{ number_format($economyData['umkm_count'], 0, ',', '.') }}</h3><p>Data master saat ini</p></article>
+                    <article class="section-card population-kpi-card"><small>Pasar</small><h3>{{ number_format($economyData['market_count'], 0, ',', '.') }}</h3><p>Data master saat ini</p></article>
+                    <article class="section-card population-kpi-card"><small>Total Sarana Ekonomi</small><h3>{{ number_format($economyData['facilities']->count(), 0, ',', '.') }}</h3><p>UMKM dan pasar</p></article>
+                    <article class="section-card population-kpi-card"><small>Kategori JPS</small><h3>{{ number_format($economyData['jps_items']->count(), 0, ',', '.') }}</h3><p>{{ $economyData['resolved_year'] === null ? 'Tahun belum tersedia' : 'Data '.$economyData['resolved_year'] }}</p></article>
+                    <article class="section-card population-kpi-card"><small>Total Unit Koperasi</small><h3>{{ number_format($economyData['cooperative_total'], 0, ',', '.') }}</h3><p>{{ $economyData['resolved_year'] === null ? 'Tahun belum tersedia' : 'Data '.$economyData['resolved_year'] }}</p></article>
+                </div>
+            </article>
+
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head"><h2>Sarana/Lembaga Ekonomi</h2><small>Data master aset desa saat ini</small></div>
+                @if ($economyData['facilities']->isEmpty())
+                    <p class="population-category-card__empty">Data sarana ekonomi belum tersedia.</p>
+                @else
+                    <div class="population-table-wrap"><table><thead><tr><th>Nama</th><th>Jenis</th><th>Alamat</th></tr></thead><tbody>@foreach ($economyData['facilities'] as $asset)<tr><td>{{ $asset->name }}</td><td>{{ $asset->typeLabel() }}</td><td>{{ $asset->address ?: '-' }}</td></tr>@endforeach</tbody></table></div>
+                @endif
+            </article>
+
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head"><h2>Keluarga Penerima JPS Menurut Jenis</h2><small>{{ $economyData['resolved_year'] === null ? 'Tahun data belum tersedia' : 'Data JPS tahun '.$economyData['resolved_year'] }}</small></div>
+                @if ($economyData['jps_items']->isEmpty())
+                    <p class="population-category-card__empty">Data JPS belum tersedia{{ $economyData['resolved_year'] === null ? '.' : ' untuk tahun '.$economyData['resolved_year'].'.' }}</p>
+                @else
+                    <div class="population-table-wrap"><table><thead><tr><th>Jenis Program</th><th>Jumlah Keluarga</th><th>Unit</th></tr></thead><tbody>@foreach ($economyData['jps_items'] as $item)<tr><td>{{ $item->title }}</td><td>{{ number_format((float) $item->value, 0, ',', '.') }}</td><td>{{ $item->unit }}</td></tr>@endforeach</tbody></table></div>
+                @endif
+            </article>
+
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head"><h2>Koperasi Menurut Jenis</h2><small>{{ $economyData['resolved_year'] === null ? 'Tahun data belum tersedia' : 'Data koperasi tahun '.$economyData['resolved_year'] }}</small></div>
+                @if ($economyData['cooperative_items']->isEmpty())
+                    <p class="population-category-card__empty">Data koperasi belum tersedia{{ $economyData['resolved_year'] === null ? '.' : ' untuk tahun '.$economyData['resolved_year'].'.' }}</p>
+                @else
+                    <div class="population-table-wrap"><table><thead><tr><th>Jenis Koperasi</th><th>Jumlah</th><th>Unit</th></tr></thead><tbody>@foreach ($economyData['cooperative_items'] as $item)<tr><td>{{ $item->title }}</td><td>{{ number_format((float) $item->value, 0, ',', '.') }}</td><td>{{ $item->unit }}</td></tr>@endforeach</tbody></table></div>
+                @endif
+            </article>
+        </div>
+    </section>
+@elseif ($tab === 'pemerintahan')
+    <section class="section-wrap section-wrap--last">
+        <div class="container-grid page-section-stack">
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head"><h2>Ringkasan Pemerintahan</h2><small>Perangkat dan produk hukum saat ini; APB Desa per tahun</small></div>
+                <div class="population-kpi-grid">
+                    <article class="section-card population-kpi-card"><small>Jumlah Perangkat Desa</small><h3>{{ number_format($governmentData['officials']->count(), 0, ',', '.') }}</h3><p>Data master saat ini</p></article>
+                    <article class="section-card population-kpi-card"><small>Total Pendapatan APB Desa</small><h3>{{ $governmentData['apbdes_items']->isEmpty() ? 'Tidak tersedia' : 'Rp '.number_format($governmentData['apbdes_summary']['pendapatan'], 0, ',', '.') }}</h3><p>{{ $governmentData['apbdes_year'] === null ? 'Tahun belum tersedia' : 'Tahun '.$governmentData['apbdes_year'] }}</p></article>
+                    <article class="section-card population-kpi-card"><small>Total Belanja APB Desa</small><h3>{{ $governmentData['apbdes_items']->isEmpty() ? 'Tidak tersedia' : 'Rp '.number_format($governmentData['apbdes_summary']['belanja'], 0, ',', '.') }}</h3><p>{{ $governmentData['apbdes_year'] === null ? 'Tahun belum tersedia' : 'Tahun '.$governmentData['apbdes_year'] }}</p></article>
+                    <article class="section-card population-kpi-card"><small>Jumlah Produk Hukum</small><h3>{{ number_format($governmentData['regulations']->count(), 0, ',', '.') }}</h3><p>Peraturan yang dipublikasikan</p></article>
+                </div>
+            </article>
+
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head"><h2>Perangkat Desa</h2><small>Data master yang dipublikasikan</small></div>
+                @if ($governmentData['officials']->isEmpty())
+                    <p class="population-category-card__empty">Data perangkat desa belum tersedia.</p>
+                @else
+                    <div class="population-table-wrap"><table><thead><tr><th>Nama</th><th>Jabatan</th></tr></thead><tbody>@foreach ($governmentData['officials'] as $official)<tr><td>{{ $official->name }}</td><td>{{ $official->position }}</td></tr>@endforeach</tbody></table></div>
+                @endif
+            </article>
+
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head"><h2>APB Desa</h2><small>{{ $governmentData['apbdes_year'] === null ? 'Tahun data belum tersedia' : 'APB Desa Tahun '.$governmentData['apbdes_year'] }}</small></div>
+                @if ($governmentData['apbdes_items']->isEmpty())
+                    <p class="population-category-card__empty">Data APB Desa belum tersedia{{ $governmentData['apbdes_year'] === null ? '.' : ' untuk tahun '.$governmentData['apbdes_year'].'.' }}</p>
+                @else
+                    <div class="population-table-wrap"><table><thead><tr><th>Komponen</th><th>Nilai</th></tr></thead><tbody><tr><td>Pendapatan</td><td>Rp {{ number_format($governmentData['apbdes_summary']['pendapatan'], 0, ',', '.') }}</td></tr><tr><td>Belanja</td><td>Rp {{ number_format($governmentData['apbdes_summary']['belanja'], 0, ',', '.') }}</td></tr><tr><td>Pembiayaan</td><td>Rp {{ number_format($governmentData['apbdes_summary']['pembiayaan'], 0, ',', '.') }}</td></tr><tr><td>Surplus/Defisit</td><td>Rp {{ number_format($governmentData['apbdes_summary']['pendapatan'] - $governmentData['apbdes_summary']['belanja'], 0, ',', '.') }}</td></tr></tbody></table></div>
+                @endif
+            </article>
+
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head"><h2>Produk Hukum</h2><small>Peraturan yang dipublikasikan</small></div>
+                @if ($governmentData['regulations']->isEmpty())
+                    <p class="population-category-card__empty">Data produk hukum belum tersedia.</p>
+                @else
+                    <div class="population-table-wrap"><table><thead><tr><th>Judul</th><th>Tanggal Publikasi</th></tr></thead><tbody>@foreach ($governmentData['regulations'] as $regulation)<tr><td>{{ $regulation->title }}</td><td>{{ $regulation->published_at?->translatedFormat('d M Y') ?? '-' }}</td></tr>@endforeach</tbody></table></div>
+                @endif
+            </article>
+        </div>
+    </section>
+@elseif ($tab === 'kesehatan')
+    <section class="section-wrap section-wrap--last">
+        <div class="container-grid page-section-stack">
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head"><h2>Ringkasan Kesehatan</h2><small>{{ $healthData['resolved_year'] === null ? 'Tahun data belum tersedia' : 'Data tahun '.$healthData['resolved_year'] }}</small></div>
+                <div class="population-kpi-grid">
+                    <article class="section-card population-kpi-card"><small>Tahun Data</small><h3>{{ $healthData['resolved_year'] ?? '-' }}</h3><p>Agregat tahunan</p></article>
+                    <article class="section-card population-kpi-card"><small>Jenis Penyakit Tercatat</small><h3>{{ number_format($healthData['items']->count(), 0, ',', '.') }}</h3><p>Data yang dipublikasikan</p></article>
+                    @if ($healthData['total_cases'] !== null)
+                        <article class="section-card population-kpi-card"><small>Total Kasus Tercatat</small><h3>{{ number_format($healthData['total_cases'], 0, ',', '.') }}</h3><p>Seluruh baris menggunakan unit kasus</p></article>
+                    @endif
+                </div>
+            </article>
+
+            <article class="section-card population-table-card">
+                <div class="population-chart-card__head"><h2>Jenis Penyakit dan Jumlah Kasus</h2><small>{{ $healthData['resolved_year'] === null ? 'Data penyakit belum tersedia' : 'Data penyakit tahun '.$healthData['resolved_year'] }}</small></div>
+                @if ($healthData['items']->isEmpty())
+                    <p class="population-category-card__empty">Data penyakit belum tersedia{{ $healthData['resolved_year'] === null ? '.' : ' untuk tahun '.$healthData['resolved_year'].'.' }}</p>
+                @else
+                    <div class="population-table-wrap"><table><thead><tr><th>Jenis Penyakit</th><th>Jumlah</th><th>Unit</th></tr></thead><tbody>@foreach ($healthData['items'] as $item)<tr><td>{{ $item['title'] }}</td><td>{{ number_format($item['value'], 0, ',', '.') }}</td><td>{{ $item['unit'] }}</td></tr>@endforeach</tbody></table></div>
+                @endif
+            </article>
+        </div>
+    </section>
+@elseif ($tab === 'sdgs')
+    <style>
+        .sdgs-goal-grid { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .sdgs-goal-card { border-top: 4px solid var(--sdgs-color); min-height: 164px; }
+        .sdgs-goal-number { align-items: center; background: var(--sdgs-color); border-radius: 999px; color: #fff; display: inline-flex; font-size: .78rem; font-weight: 800; height: 2rem; justify-content: center; width: 2rem; }
+        .sdgs-goal-score { color: #0c3f7f; font-size: 1.35rem; font-weight: 800; margin: .8rem 0 .35rem; }
+        .sdgs-chart-scroll { overflow-x: auto; }
+        .sdgs-chart-stage { height: 360px; min-width: 760px; position: relative; }
+        @media (min-width: 720px) { .sdgs-goal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (min-width: 1100px) { .sdgs-goal-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    </style>
+    <section class="section-wrap section-wrap--last">
+        <div class="container-grid page-section-stack">
+            @if ($sdgsData['overall_score'] === null)
+                <article class="section-card population-table-card">
+                    <h2>Skor SDGs Desa</h2>
+                    <p class="population-category-card__empty">Data SDGs Desa belum tersedia{{ $sdgsData['resolved_year'] === null ? '.' : ' untuk tahun '.$sdgsData['resolved_year'].'.' }}</p>
+                </article>
+            @else
+                <article class="section-card population-table-card">
+                    <div class="population-chart-card__head"><h2>Skor SDGs Desa</h2><small>Snapshot skor yang dipublikasikan</small></div>
+                    <div class="population-kpi-grid">
+                        <article class="section-card population-kpi-card"><small>Skor SDGs Desa</small><h3>{{ number_format($sdgsData['overall_score'], 2, ',', '.') }}</h3><p>Skor SDGs Desa</p></article>
+                        <article class="section-card population-kpi-card"><small>Tahun Data</small><h3>{{ $sdgsData['resolved_year'] }}</h3><p>Snapshot tahunan</p></article>
+                        <article class="section-card population-kpi-card"><small>Goal Tersedia</small><h3>{{ $sdgsData['goals']->where('available', true)->count() }} / 18</h3><p>Skor Goal yang dipublikasikan</p></article>
+                    </div>
+                    @if ($sdgsData['score_mode'] === \App\Models\VillageSdgsScore::SCORE_MODE_OFFICIAL_IMPORT)
+                        <p style="margin: 1rem 0 0; color: #4b5563;"><strong>Sumber Resmi:</strong> {{ $sdgsData['authority'] }}</p>
+                        @if ($sdgsData['official_reference'])<p style="margin: .35rem 0 0; color: #4b5563;"><strong>Referensi Resmi:</strong> {{ $sdgsData['official_reference'] }}</p>@endif
+                    @elseif ($sdgsData['score_mode'] === \App\Models\VillageSdgsScore::SCORE_MODE_CALCULATED)
+                        <p style="margin: 1rem 0 0; color: #4b5563;">Hasil Perhitungan Data Desa</p>
+                    @elseif ($sdgsData['source'])
+                        <p style="margin: 1rem 0 0; color: #4b5563;">Sumber data tercatat: {{ $sdgsData['source'] }}</p>
+                    @endif
+                </article>
+
+                <article class="section-card population-table-card">
+                    <div class="population-chart-card__head"><h2>18 Goals SDGs Desa</h2><small>Data Tahun {{ $sdgsData['resolved_year'] }}</small></div>
+                    <div class="sdgs-goal-grid">
+                        @foreach ($sdgsData['goals'] as $goal)
+                            <article class="section-card sdgs-goal-card" style="--sdgs-color: {{ $goal['color'] }};">
+                                <span class="sdgs-goal-number">G{{ $goal['number'] }}</span>
+                                <h3 style="font-size: .92rem; margin: .65rem 0 0;">{{ $goal['name'] }}</h3>
+                                <p class="sdgs-goal-score">{{ $goal['available'] ? number_format($goal['score'], 2, ',', '.') : 'Belum tersedia' }}</p>
+                            </article>
+                        @endforeach
+                    </div>
+                </article>
+
+                @if ($sdgsData['goals']->where('available', true)->isNotEmpty())
+                    <article class="section-card population-table-card">
+                        <div class="population-chart-card__head"><h2>Skor 18 Goals SDGs Desa</h2><small>Visualisasi data skor 18 Goals SDGs Desa</small></div>
+                        <div class="sdgs-chart-scroll"><div class="sdgs-chart-stage"><canvas id="sdgsGoalsChart" aria-label="Grafik bar skor 18 Goals SDGs Desa" role="img"></canvas></div></div>
+                    </article>
+                @endif
             @endif
+        </div>
+    </section>
+@else
+    <section class="section-wrap section-wrap--last">
+        <div class="container-grid">
+            <article class="section-card" style="padding: 1rem;">
+                <h2>{{ $tabs[$tab]['label'] }}</h2>
+                <p style="margin: .5rem 0 0; color: #6b7280;">Informasi {{ $tabs[$tab]['label'] }} sedang disiapkan berdasarkan data desa yang telah diverifikasi.</p>
+            </article>
         </div>
     </section>
 @endif
@@ -741,7 +1037,7 @@
     </script>
 @endif
 
-@if ($tab === 'penduduk')
+@if ($tab === 'kependudukan')
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer">
 @endif
 
@@ -749,11 +1045,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer">
 @endif
 
-@if ($tab === 'lainnya')
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" referrerpolicy="no-referrer">
-@endif
-
-@if ($tab === 'penduduk' && $populationChartItems->isNotEmpty())
+@if ($tab === 'kependudukan' && $populationChartItems->isNotEmpty())
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script>
         (function () {
@@ -849,6 +1141,42 @@
                         },
                     },
                 });
+            });
+        })();
+    </script>
+@endif
+
+@if ($tab === 'sdgs' && $sdgsData['goals']->where('available', true)->isNotEmpty())
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const canvas = document.getElementById('sdgsGoalsChart');
+            const goals = (@json($sdgsData['goals']) || []).filter((goal) => goal.available);
+            if (!canvas || !goals.length || typeof Chart === 'undefined') return;
+
+            new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: goals.map((goal) => `G${goal.number}`),
+                    datasets: [{
+                        data: goals.map((goal) => goal.score),
+                        backgroundColor: goals.map((goal) => goal.color),
+                        borderRadius: 5,
+                        maxBarThickness: 34,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: (context) => `${goals[context.dataIndex].name}: ${Number(context.raw).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` } },
+                    },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { beginAtZero: true, grid: { color: '#e9eff9' } },
+                    },
+                },
             });
         })();
     </script>

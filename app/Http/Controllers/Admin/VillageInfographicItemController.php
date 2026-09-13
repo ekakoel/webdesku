@@ -61,6 +61,7 @@ class VillageInfographicItemController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $this->normalizeAggregateUnit($request);
         $village = Village::query()->first();
 
         if (! $village) {
@@ -90,6 +91,7 @@ class VillageInfographicItemController extends Controller
 
     public function update(Request $request, VillageInfographicItem $villageInfographicItem): RedirectResponse
     {
+        $this->normalizeAggregateUnit($request);
         $validated = $request->validate(
             $this->rules((int) $villageInfographicItem->village_id, (int) $villageInfographicItem->id),
             $this->messages()
@@ -113,6 +115,9 @@ class VillageInfographicItemController extends Controller
     {
         $category = (string) request()->input('category', '');
         $year = request()->input('year');
+        $isEconomicAggregate = in_array($category, ['ekonomi_jps', 'ekonomi_koperasi'], true);
+        $isHealthDiseaseAggregate = $category === 'kesehatan_penyakit';
+        $isAnnualAggregate = $isEconomicAggregate || $isHealthDiseaseAggregate;
         $titleRule = Rule::unique('village_infographic_items', 'title')
             ->where(function ($query) use ($villageId, $category, $year) {
                 $query->where('village_id', $villageId)
@@ -133,10 +138,12 @@ class VillageInfographicItemController extends Controller
 
         return [
             'category' => ['required', 'string', 'in:'.implode(',', array_keys(VillageInfographicItem::categoryOptions()))],
-            'year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
+            'year' => [Rule::requiredIf($isAnnualAggregate), 'nullable', 'integer', 'min:1990', 'max:2100'],
             'title' => ['required', 'string', 'max:255', $titleRule],
-            'value' => ['nullable', 'string', 'max:120'],
-            'unit' => ['nullable', 'string', 'max:50'],
+            'value' => $isAnnualAggregate ? ['required', 'numeric', 'min:0'] : ['nullable', 'string', 'max:120'],
+            'unit' => $isHealthDiseaseAggregate
+                ? ['required', 'string', Rule::in(['kasus', 'orang'])]
+                : [Rule::requiredIf($isEconomicAggregate), 'nullable', 'string', 'max:50'],
             'source' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
@@ -152,5 +159,24 @@ class VillageInfographicItemController extends Controller
         return [
             'title.unique' => 'Indikator dengan kategori dan tahun yang sama sudah ada.',
         ];
+    }
+
+    private function normalizeAggregateUnit(Request $request): void
+    {
+        $units = [
+            'ekonomi_jps' => 'KK',
+            'ekonomi_koperasi' => 'unit',
+        ];
+        $category = (string) $request->input('category', '');
+
+        if (isset($units[$category])) {
+            $request->merge(['unit' => $units[$category]]);
+
+            return;
+        }
+
+        if ($category === 'kesehatan_penyakit' && trim((string) $request->input('unit', '')) === '') {
+            $request->merge(['unit' => 'kasus']);
+        }
     }
 }

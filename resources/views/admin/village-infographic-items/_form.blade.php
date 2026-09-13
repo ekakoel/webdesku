@@ -1,4 +1,10 @@
 @csrf
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const examples = { title: 'Contoh: Nama indikator', year: 'Contoh: 2026', value: 'Contoh: 125', unit: 'Contoh: kasus', source: 'Contoh: Profil Desa Tahun 2026' };
+        Object.entries(examples).forEach(([id, placeholder]) => document.getElementById(id)?.setAttribute('placeholder', placeholder));
+    });
+</script>
 <div class="space-y-5">
     <div class="grid gap-4 md:grid-cols-2">
         <div>

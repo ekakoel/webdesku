@@ -14,9 +14,12 @@ class VillageInfographicItem extends Model
         'geografi_iklim' => 'Geografi & Iklim',
         'infrastruktur' => 'Infrastruktur',
         'ekonomi' => 'Ekonomi',
+        'ekonomi_jps' => 'Jaring Pengaman Sosial (JPS)',
+        'ekonomi_koperasi' => 'Koperasi Menurut Jenis',
         'pemerintahan' => 'Pemerintahan',
         'sosial' => 'Sosial',
         'kesehatan_sosial' => 'Kesehatan & Sosial',
+        'kesehatan_penyakit' => 'Kesehatan — Penyakit',
         'lingkungan' => 'Lingkungan',
     ];
 

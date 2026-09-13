@@ -54,6 +54,7 @@
                         </div>
                     </li>
                 @endif
+                @include('admin.partials.desil_navigation')
                 @if ($newsModuleEnabled || $agendaModuleEnabled || $announcementsModuleEnabled || $galleriesModuleEnabled)
                     <li class="menu__item menu__item--dropdown">
                         <a href="#" class="profile-dropdown-trigger">Informasi</a>
@@ -73,7 +74,6 @@
                         </div>
                     </li>
                 @endif
-                @include('admin.partials.desil_navigation')
                 @if ($regulationsModuleEnabled)
                     <li><a href="{{ route('regulations.index') }}">Peraturan Desa</a></li>
                 @endif

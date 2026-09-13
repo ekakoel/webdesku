@@ -1,4 +1,10 @@
 @csrf
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const examples = { name: 'Contoh: Pura Desa', address: 'Contoh: Jl. Raya Desa', description: 'Contoh: Informasi singkat mengenai fasilitas.', latitude: 'Contoh: -8.650123', longitude: 'Contoh: 115.216456', map_url: 'Contoh: https://example.com/lokasi' };
+        Object.entries(examples).forEach(([id, placeholder]) => document.getElementById(id)?.setAttribute('placeholder', placeholder));
+    });
+</script>
 
 <div class="space-y-5">
     <div class="grid gap-4 md:grid-cols-2">

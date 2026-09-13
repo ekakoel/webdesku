@@ -1,4 +1,5 @@
 @csrf
+<script>document.addEventListener('DOMContentLoaded', () => document.querySelector('[name="name"]')?.setAttribute('placeholder', 'Contoh: Banjar Tengah'));</script>
 @if ($errors->any())
     <div class="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
         {{ $errors->first() }}

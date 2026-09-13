@@ -22,13 +22,16 @@ use App\Http\Controllers\Admin\VillageLandUseAreaController as AdminVillageLandU
 use App\Http\Controllers\Admin\VillageMapController;
 use App\Http\Controllers\Admin\VillageOfficialController as AdminVillageOfficialController;
 use App\Http\Controllers\Admin\VillagePopulationController as AdminVillagePopulationController;
+use App\Http\Controllers\Admin\VillagePopulationDemographicController as AdminVillagePopulationDemographicController;
 use App\Http\Controllers\Admin\VillagePopulationStatController as AdminVillagePopulationStatController;
+use App\Http\Controllers\Admin\VillageSdgsScoreController as AdminVillageSdgsScoreController;
 use App\Http\Controllers\Admin\VillageProfilePageController as AdminVillageProfilePageController;
 use App\Http\Controllers\Admin\VillageSettingController as AdminVillageSettingController;
 use App\Http\Controllers\Admin\VillageTransparencyDocumentController as AdminVillageTransparencyDocumentController;
 use App\Http\Controllers\Admin\VillageTransparencyItemController as AdminVillageTransparencyItemController;
 use App\Http\Controllers\DesilAnalysisController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\InfographicsExportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SuperAdmin\ModuleController as SuperAdminModuleController;
 use Illuminate\Support\Facades\Auth;
@@ -78,7 +81,11 @@ Route::middleware('identifyVillage')->group(function () {
     Route::get('/statistik/pdf', [HomeController::class, 'statistikPdf'])->name('statistik.pdf');
     Route::get('/statistik/excel', [HomeController::class, 'statistikExcel'])->name('statistik.excel');
     Route::get('/transparansi', [HomeController::class, 'transparansi'])->middleware('module:transparency')->name('transparansi');
-    Route::get('/infografis', [HomeController::class, 'infografis'])->middleware('module:infographics')->name('infografis');
+    Route::middleware('module:infographics')->group(function () {
+        Route::get('/infografis', [HomeController::class, 'infografis'])->name('infografis');
+        Route::get('/infografis/pdf', [InfographicsExportController::class, 'pdf'])->name('infografis.pdf');
+        Route::get('/infografis/excel', [InfographicsExportController::class, 'excel'])->name('infografis.excel');
+    });
     Route::get('/galeri', [HomeController::class, 'galeri'])->middleware('module:galleries')->name('galeri');
     Route::get('/pengumuman', [HomeController::class, 'pengumuman'])->middleware('module:announcements')->name('pengumuman');
     Route::middleware('module:regulations')->group(function () {
@@ -125,6 +132,8 @@ Route::middleware(['auth', 'verified', 'role:aparat,super_admin'])->prefix('admi
     Route::post('village-assets/resolve-map-link', [AdminVillageAssetController::class, 'resolveMapLink'])->name('village-assets.resolve-map-link');
     Route::resource('village-populations', AdminVillagePopulationController::class)->middleware('module:infographics')->except(['show']);
     Route::resource('village-population-stats', AdminVillagePopulationStatController::class)->middleware('module:infographics')->except(['show']);
+    Route::resource('village-population-demographics', AdminVillagePopulationDemographicController::class)->middleware('module:infographics')->except(['show']);
+    Route::resource('village-sdgs-scores', AdminVillageSdgsScoreController::class)->middleware('module:infographics')->except(['show']);
     Route::resource('village-land-use-areas', AdminVillageLandUseAreaController::class)->middleware('module:profile')->except(['show']);
 
     Route::resource('village-hamlets', AdminVillageHamletController::class)->except(['show']);

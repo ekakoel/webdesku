@@ -137,4 +137,54 @@ class VillageInfographicItemCrudTest extends TestCase
                 ->count()
         );
     }
+
+    public function test_admin_can_store_controlled_economic_aggregates_with_normalized_units(): void
+    {
+        Village::query()->create([
+            'name' => 'Desa Uji', 'slug' => 'desa-uji', 'district' => 'Kecamatan Uji', 'city' => 'Kabupaten Uji', 'province' => 'Bali', 'address' => 'Jl. Uji No. 1',
+        ]);
+        $user = User::factory()->create(['role' => 'aparat']);
+
+        $this->actingAs($user)->post(route('admin.village-infographic-items.store'), [
+            'category' => 'ekonomi_jps', 'year' => 2026, 'title' => 'PKH', 'value' => '12', 'unit' => 'abaikan', 'is_published' => true,
+        ])->assertRedirect(route('admin.village-infographic-items.index'));
+        $this->actingAs($user)->post(route('admin.village-infographic-items.store'), [
+            'category' => 'ekonomi_koperasi', 'year' => 2026, 'title' => 'Koperasi Konsumen', 'value' => '2', 'unit' => 'abaikan', 'is_published' => true,
+        ])->assertRedirect(route('admin.village-infographic-items.index'));
+
+        $this->assertDatabaseHas('village_infographic_items', ['category' => 'ekonomi_jps', 'title' => 'PKH', 'unit' => 'KK']);
+        $this->assertDatabaseHas('village_infographic_items', ['category' => 'ekonomi_koperasi', 'title' => 'Koperasi Konsumen', 'unit' => 'unit']);
+    }
+
+    public function test_economic_aggregates_require_a_year_and_numeric_value(): void
+    {
+        Village::query()->create([
+            'name' => 'Desa Uji', 'slug' => 'desa-uji', 'district' => 'Kecamatan Uji', 'city' => 'Kabupaten Uji', 'province' => 'Bali', 'address' => 'Jl. Uji No. 1',
+        ]);
+        $user = User::factory()->create(['role' => 'aparat']);
+
+        $this->actingAs($user)->from(route('admin.village-infographic-items.create'))->post(route('admin.village-infographic-items.store'), [
+            'category' => 'ekonomi_jps', 'title' => 'PKH', 'value' => 'bukan-angka', 'is_published' => true,
+        ])->assertSessionHasErrors(['year', 'value']);
+    }
+
+    public function test_health_disease_aggregates_require_annual_non_negative_values_and_default_to_cases(): void
+    {
+        Village::query()->create([
+            'name' => 'Desa Uji', 'slug' => 'desa-uji', 'district' => 'Kecamatan Uji', 'city' => 'Kabupaten Uji', 'province' => 'Bali', 'address' => 'Jl. Uji No. 1',
+        ]);
+        $user = User::factory()->create(['role' => 'aparat']);
+
+        $this->actingAs($user)->post(route('admin.village-infographic-items.store'), [
+            'category' => 'kesehatan_penyakit', 'year' => 2026, 'title' => 'Demam Berdarah', 'value' => '12', 'unit' => '', 'is_published' => true,
+        ])->assertRedirect(route('admin.village-infographic-items.index'));
+
+        $this->assertDatabaseHas('village_infographic_items', [
+            'category' => 'kesehatan_penyakit', 'title' => 'Demam Berdarah', 'year' => 2026, 'unit' => 'kasus',
+        ]);
+
+        $this->actingAs($user)->from(route('admin.village-infographic-items.create'))->post(route('admin.village-infographic-items.store'), [
+            'category' => 'kesehatan_penyakit', 'title' => 'TBC', 'value' => '-1', 'unit' => 'kasus', 'is_published' => true,
+        ])->assertSessionHasErrors(['year', 'value']);
+    }
 }
