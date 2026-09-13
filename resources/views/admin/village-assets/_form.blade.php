@@ -1,22 +1,16 @@
 @csrf
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const examples = { name: 'Contoh: Pura Desa', address: 'Contoh: Jl. Raya Desa', description: 'Contoh: Informasi singkat mengenai fasilitas.', latitude: 'Contoh: -8.650123', longitude: 'Contoh: 115.216456', map_url: 'Contoh: https://example.com/lokasi' };
-        Object.entries(examples).forEach(([id, placeholder]) => document.getElementById(id)?.setAttribute('placeholder', placeholder));
-    });
-</script>
-
 <div class="space-y-5">
     <div class="grid gap-4 md:grid-cols-2">
         <div>
-            <label for="name" class="block text-sm font-medium text-gray-700">Nama Aset / Titik</label>
-            <input id="name" name="name" type="text" value="{{ old('name', $asset->name ?? '') }}" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+            <label for="name" class="block text-sm font-medium text-gray-700">Nama Aset / Infrastruktur</label>
+            <input id="name" name="name" type="text" value="{{ old('name', $asset->name ?? '') }}" required placeholder="Contoh: Pura Desa" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
         </div>
         <div>
-            <label for="type" class="block text-sm font-medium text-gray-700">Tipe</label>
+            <label for="type" class="block text-sm font-medium text-gray-700">Jenis Aset</label>
             <select id="type" name="type" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                <option value="" @selected(old('type', $asset->type ?? '') === '')>Pilih Jenis Aset</option>
                 @foreach ($typeOptions as $key => $option)
-                    <option value="{{ $key }}" @selected(old('type', $asset->type ?? 'aset_desa') === $key)>{{ $option['label'] }}</option>
+                    <option value="{{ $key }}" @selected(old('type', $asset->type ?? '') === $key)>{{ $option['label'] }}</option>
                 @endforeach
             </select>
         </div>
@@ -35,12 +29,12 @@
 
     <div>
         <label for="description" class="block text-sm font-medium text-gray-700">Deskripsi</label>
-        <textarea id="description" name="description" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old('description', $asset->description ?? '') }}</textarea>
+        <textarea id="description" name="description" rows="3" placeholder="Contoh: Keterangan singkat mengenai aset atau fasilitas" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">{{ old('description', $asset->description ?? '') }}</textarea>
     </div>
 
     <div>
         <label for="address" class="block text-sm font-medium text-gray-700">Alamat</label>
-        <input id="address" name="address" type="text" value="{{ old('address', $asset->address ?? '') }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+        <input id="address" name="address" type="text" value="{{ old('address', $asset->address ?? '') }}" placeholder="Contoh: Jl. Raya Desa No. 1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
     </div>
 
     <div class="grid gap-4 md:grid-cols-2">
@@ -87,8 +81,9 @@
     <label class="inline-flex items-center gap-2">
         <input type="hidden" name="is_published" value="0">
         <input type="checkbox" name="is_published" value="1" @checked(old('is_published', $asset->is_published ?? true)) class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
-        <span class="text-sm text-gray-700">Tampilkan pada peta publik</span>
+        <span class="text-sm text-gray-700">Tampilkan di Website</span>
     </label>
+    <p class="text-xs text-gray-500">Aktifkan setelah data diverifikasi dan siap ditampilkan pada website publik.</p>
 
     <div class="flex items-center gap-3">
         <button type="submit" class="inline-flex items-center rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">

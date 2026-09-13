@@ -1142,6 +1142,17 @@ Jangan menandai checklist sebagai selesai sebelum command benar-benar dijalankan
 
 ---
 
+## Phase 12 — Backend Navigation Information Architecture
+
+Status: `[x] COMPLETED` — navigasi backend ditata menurut alur kerja operator dan domain informasi desa, bukan menurut nama tabel/model.
+
+- [x] Menetapkan lima area kanonis: Konten Website, Layanan Desa, Data Desa, Profil Desa, dan Tata Kelola.
+- [x] Menempatkan data kependudukan, geografi, aset, ekonomi, kesehatan, pemerintahan/keuangan, kesejahteraan, SDGs, transparansi, dan indikator umum dalam satu dropdown Data Desa yang berbagian.
+- [x] Menjaga visibility berdasarkan modul dan peran yang sudah ada; tidak ada route, permission, data domain, atau kalkulasi yang berubah.
+- [x] Menjaga satu lokasi CRUD kanonis per domain dan memakai filter kategori indikator yang telah tersedia untuk tautan domain terkait.
+
+---
+
 # 19. Definition of Done
 
 Sebuah tab dianggap **DONE** jika:
