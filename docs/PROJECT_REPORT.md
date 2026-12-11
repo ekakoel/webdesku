@@ -280,6 +280,8 @@ Production checklist:
 
 - `APP_ENV=production`, `APP_DEBUG=false`, HTTPS enabled.
 - Maintenance mode with the custom page: `php artisan down --render="errors::503"`.
+- After every `git pull`: `php artisan migrate --force` then `php artisan optimize:clear`.
+- Session cookie: keep `SESSION_DOMAIN=null` and use a unique `SESSION_COOKIE` (e.g. `webdesku_session`). If `SESSION_DOMAIN` ever changes (or a stale config cache used a different value), browsers keep two cookies with the same name; PHP reads only one, so every form fails with 419. Renaming `SESSION_COOKIE` at the same time gives every browser a clean cookie.
 - Run `php artisan view:clear` / `php artisan optimize` after deploying new error views.
 
 Tests: `tests/Feature/ErrorPagesTest.php`.
