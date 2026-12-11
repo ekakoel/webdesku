@@ -49,11 +49,13 @@
                                     </td>
                                     <td class="px-3 py-3 text-right">
                                         <a href="{{ route('admin.galleries.edit', $gallery) }}" class="text-blue-700 hover:underline">Ubah</a>
+                                        @can('delete-records')
                                         <form action="{{ route('admin.galleries.destroy', $gallery) }}" method="POST" class="inline-block ml-3" onsubmit="return confirm('Hapus item galeri ini?')">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-red-600 hover:underline">Hapus</button>
                                         </form>
+                                        @endcan
                                     </td>
                                 </tr>
                             @empty

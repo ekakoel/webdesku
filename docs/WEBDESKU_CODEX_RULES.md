@@ -160,7 +160,11 @@ Filter tahun wajib: `start_year <= end_year`.
 
 ## 13. Authorization
 
-Admin CRUD tetap memakai middleware existing: `auth + verified + role`.
+Admin CRUD memakai middleware grup `auth + verified + role + admin.permission`.
+
+Setiap route admin baru WAJIB didaftarkan resource-nya di
+`config/permissions.php`; route yang tidak terdaftar otomatis ditolak
+(fail-closed) dan test `RolePermissionTest` akan gagal.
 
 Jangan bypass authorization atau menggunakan hidden field sebagai
 security.

@@ -12,10 +12,10 @@ class VillageHamletCrudTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_aparat_can_manage_normalized_hamlets(): void
+    public function test_operator_can_manage_normalized_hamlets(): void
     {
         Village::query()->create(['name' => 'Desa Uji', 'slug' => 'desa-uji', 'district' => 'Kecamatan Uji', 'city' => 'Kabupaten Uji', 'province' => 'Bali', 'address' => 'Jl. Uji']);
-        $user = User::factory()->create(['role' => 'aparat']);
+        $user = User::factory()->create(['role' => 'operator']);
         $this->actingAs($user)->post(route('admin.village-hamlets.store'), ['name' => ' Banjar   Uji ', 'is_active' => true])->assertRedirect(route('admin.village-hamlets.index'));
         $hamlet = VillageHamlet::query()->firstOrFail();
         $this->assertSame('BANJAR UJI', $hamlet->normalized_name);

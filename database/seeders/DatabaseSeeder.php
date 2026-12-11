@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
         ], [
             'name' => 'Admin Desa',
             'password' => bcrypt('password'),
-            'role' => 'aparat',
+            'role' => 'admin',
             'email_verified_at' => now(),
         ]);
 

@@ -13,11 +13,11 @@ class VillageHouseholdWelfareCrudTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_aparat_can_create_update_and_delete_household_welfare_data(): void
+    public function test_operator_can_create_update_and_delete_household_welfare_data(): void
     {
         $village = Village::query()->create(['name' => 'Desa Uji', 'slug' => 'desa-uji', 'district' => 'Kecamatan Uji', 'city' => 'Kabupaten Uji', 'province' => 'Bali', 'address' => 'Jl. Uji']);
         $hamlet = VillageHamlet::query()->create(['village_id' => $village->id, 'name' => 'Banjar Uji', 'normalized_name' => 'BANJAR UJI']);
-        $user = User::factory()->create(['role' => 'aparat']);
+        $user = User::factory()->create(['role' => 'operator']);
 
         $this->actingAs($user)->post(route('admin.village-household-welfares.store'), ['year' => 2026, 'reference_code' => 'KK-001', 'village_hamlet_id' => $hamlet->id, 'decile' => 'D1', 'head_gender' => 'perempuan', 'requires_verification' => true, 'is_published' => true])->assertRedirect(route('admin.village-household-welfares.index'));
         $item = VillageHouseholdWelfare::query()->firstOrFail();
@@ -36,16 +36,16 @@ class VillageHouseholdWelfareCrudTest extends TestCase
         $village = Village::query()->create(['name' => 'Desa Uji', 'slug' => 'desa-uji', 'district' => 'Kecamatan Uji', 'city' => 'Kabupaten Uji', 'province' => 'Bali', 'address' => 'Jl. Uji']);
         VillageHouseholdWelfare::query()->create(['village_id' => $village->id, 'year' => 2026, 'reference_code' => 'KK-001']);
         $public = User::factory()->create(['role' => 'public']);
-        $aparat = User::factory()->create(['role' => 'aparat']);
+        $operator = User::factory()->create(['role' => 'operator']);
 
         $this->actingAs($public)->get(route('admin.village-household-welfares.index'))->assertForbidden();
-        $this->actingAs($aparat)->from(route('admin.village-household-welfares.create'))->post(route('admin.village-household-welfares.store'), ['year' => 2026, 'reference_code' => 'KK-001', 'decile' => 'D1'])->assertRedirect(route('admin.village-household-welfares.create'))->assertSessionHasErrors('reference_code');
+        $this->actingAs($operator)->from(route('admin.village-household-welfares.create'))->post(route('admin.village-household-welfares.store'), ['year' => 2026, 'reference_code' => 'KK-001', 'decile' => 'D1'])->assertRedirect(route('admin.village-household-welfares.create'))->assertSessionHasErrors('reference_code');
     }
 
     public function test_validation_rejects_invalid_desil_and_gender(): void
     {
         Village::query()->create(['name' => 'Desa Uji', 'slug' => 'desa-uji', 'district' => 'Kecamatan Uji', 'city' => 'Kabupaten Uji', 'province' => 'Bali', 'address' => 'Jl. Uji']);
-        $user = User::factory()->create(['role' => 'aparat']);
+        $user = User::factory()->create(['role' => 'operator']);
 
         $this->actingAs($user)->from(route('admin.village-household-welfares.create'))->post(route('admin.village-household-welfares.store'), ['year' => 2026, 'reference_code' => 'KK-002', 'decile' => 'D9', 'head_gender' => 'lainnya'])->assertRedirect(route('admin.village-household-welfares.create'))->assertSessionHasErrors(['decile', 'head_gender']);
     }

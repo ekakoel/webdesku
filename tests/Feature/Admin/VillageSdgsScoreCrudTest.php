@@ -16,7 +16,7 @@ class VillageSdgsScoreCrudTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_aparat_can_manage_a_partial_published_sdgs_snapshot(): void
+    public function test_operator_can_manage_a_partial_published_sdgs_snapshot(): void
     {
         [$village, $user] = $this->villageAndAparat();
 
@@ -229,7 +229,7 @@ class VillageSdgsScoreCrudTest extends TestCase
 
     private function villageAndAparat(): array
     {
-        return [Village::query()->create($this->villageAttributes('desa-uji', 'Desa Uji')), User::factory()->create(['role' => 'aparat'])];
+        return [Village::query()->create($this->villageAttributes('desa-uji', 'Desa Uji')), User::factory()->create(['role' => 'operator'])];
     }
 
     private function villageAttributes(string $slug, string $name): array

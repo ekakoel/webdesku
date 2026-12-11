@@ -44,6 +44,7 @@
         'village-land-use-areas' => 'Luas Wilayah',
         'data-lineage' => 'Data Lineage & Governance',
         'related-links' => 'Daftar Tautan',
+        'users' => 'Manajemen User',
     ];
 
     $groupLabels = [
@@ -76,6 +77,7 @@
         'profile-pages' => 'Profil Desa',
         'data-lineage' => 'Tata Kelola',
         'related-links' => 'Tautan Terkait',
+        'users' => 'Tata Kelola',
     ];
 
     $resourceRoutes = [
@@ -109,6 +111,7 @@
         'village-land-use-areas' => 'admin.village-land-use-areas.index',
         'data-lineage' => 'admin.data-lineage.index',
         'related-links' => 'admin.related-links.index',
+        'users' => 'admin.users.index',
     ];
 
     $actionLabels = [

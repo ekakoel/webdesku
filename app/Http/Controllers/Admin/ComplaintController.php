@@ -174,7 +174,7 @@ class ComplaintController extends Controller
     private function filteredQuery(array $filters)
     {
         return Complaint::query()
-            ->with(['village:id,name', 'responses.user:id,name'])
+            ->with(['village:id,name', 'responses.user:id,name,role'])
             ->when(($filters['year'] ?? 0) > 0, fn (Builder $query) => $query->whereYear('submitted_at', (int) $filters['year']))
             ->when(($filters['month'] ?? 0) > 0, fn (Builder $query) => $query->whereMonth('submitted_at', (int) $filters['month']))
             ->when($filters['status'] !== '', fn ($query) => $query->where('status', $filters['status']))

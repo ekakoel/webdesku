@@ -12,7 +12,7 @@ class VillageInfographicItemCrudTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_aparat_can_manage_yearly_aggregate_indicators(): void
+    public function test_operator_can_manage_yearly_aggregate_indicators(): void
     {
         $village = Village::query()->create([
             'name' => 'Desa Uji',
@@ -22,7 +22,7 @@ class VillageInfographicItemCrudTest extends TestCase
             'province' => 'Bali',
             'address' => 'Jl. Uji No. 1',
         ]);
-        $user = User::factory()->create(['role' => 'aparat']);
+        $user = User::factory()->create(['role' => 'operator']);
 
         $this->actingAs($user)
             ->post(route('admin.village-infographic-items.store'), [
@@ -101,7 +101,7 @@ class VillageInfographicItemCrudTest extends TestCase
             'province' => 'Bali',
             'address' => 'Jl. Uji No. 1',
         ]);
-        $user = User::factory()->create(['role' => 'aparat']);
+        $user = User::factory()->create(['role' => 'operator']);
 
         VillageInfographicItem::query()->create([
             'village_id' => $village->id,
@@ -143,7 +143,7 @@ class VillageInfographicItemCrudTest extends TestCase
         Village::query()->create([
             'name' => 'Desa Uji', 'slug' => 'desa-uji', 'district' => 'Kecamatan Uji', 'city' => 'Kabupaten Uji', 'province' => 'Bali', 'address' => 'Jl. Uji No. 1',
         ]);
-        $user = User::factory()->create(['role' => 'aparat']);
+        $user = User::factory()->create(['role' => 'operator']);
 
         $this->actingAs($user)->post(route('admin.village-infographic-items.store'), [
             'category' => 'ekonomi_jps', 'year' => 2026, 'title' => 'PKH', 'value' => '12', 'unit' => 'abaikan', 'is_published' => true,
@@ -161,7 +161,7 @@ class VillageInfographicItemCrudTest extends TestCase
         Village::query()->create([
             'name' => 'Desa Uji', 'slug' => 'desa-uji', 'district' => 'Kecamatan Uji', 'city' => 'Kabupaten Uji', 'province' => 'Bali', 'address' => 'Jl. Uji No. 1',
         ]);
-        $user = User::factory()->create(['role' => 'aparat']);
+        $user = User::factory()->create(['role' => 'operator']);
 
         $this->actingAs($user)->from(route('admin.village-infographic-items.create'))->post(route('admin.village-infographic-items.store'), [
             'category' => 'ekonomi_jps', 'title' => 'PKH', 'value' => 'bukan-angka', 'is_published' => true,
@@ -173,7 +173,7 @@ class VillageInfographicItemCrudTest extends TestCase
         Village::query()->create([
             'name' => 'Desa Uji', 'slug' => 'desa-uji', 'district' => 'Kecamatan Uji', 'city' => 'Kabupaten Uji', 'province' => 'Bali', 'address' => 'Jl. Uji No. 1',
         ]);
-        $user = User::factory()->create(['role' => 'aparat']);
+        $user = User::factory()->create(['role' => 'operator']);
 
         $this->actingAs($user)->post(route('admin.village-infographic-items.store'), [
             'category' => 'kesehatan_penyakit', 'year' => 2026, 'title' => 'Demam Berdarah', 'value' => '12', 'unit' => '', 'is_published' => true,

@@ -95,6 +95,21 @@
                             ],
                         ];
                     @endphp
+                    @php
+                        // Hanya tampilkan modul yang diizinkan untuk role user (config/permissions.php).
+                        $quickGroups = collect($quickGroups)
+                            ->map(function (array $group) {
+                                $group['modules'] = array_values(array_filter(
+                                    $group['modules'],
+                                    fn (array $module) => \App\Support\AdminAccess::canAccessRoute(auth()->user(), $module['route'])
+                                ));
+
+                                return $group;
+                            })
+                            ->filter(fn (array $group) => count($group['modules']) > 0)
+                            ->values()
+                            ->all();
+                    @endphp
                     <div class="mt-4 space-y-5">
                         @foreach ($quickGroups as $group)
                             <div>

@@ -51,11 +51,13 @@
                                     <td class="px-3 py-3 text-gray-600">{{ $item->created_at?->format('d M Y H:i') }}</td>
                                     <td class="px-3 py-3 text-right">
                                         <a href="{{ route('admin.news.edit', $item) }}" class="text-blue-700 hover:underline">Ubah</a>
+                                        @can('delete-records')
                                         <form action="{{ route('admin.news.destroy', $item) }}" method="POST" class="inline-block ml-3" onsubmit="return confirm('Hapus berita ini?')">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-red-600 hover:underline">Hapus</button>
                                         </form>
+                                        @endcan
                                     </td>
                                 </tr>
                             @empty

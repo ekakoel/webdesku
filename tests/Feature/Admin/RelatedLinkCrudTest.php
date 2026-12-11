@@ -33,9 +33,9 @@ class RelatedLinkCrudTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_aparat_can_create_update_and_delete_related_links(): void
+    public function test_operator_can_create_update_and_delete_related_links(): void
     {
-        $user = $this->aparat();
+        $user = $this->operator();
 
         $this->actingAs($user)->get(route('admin.related-links.index'))
             ->assertOk()
@@ -86,17 +86,19 @@ class RelatedLinkCrudTest extends TestCase
         $this->assertDatabaseHas('related_links', ['label' => 'OSS']);
     }
 
-    public function test_guest_and_public_user_cannot_access_related_link_management(): void
+    public function test_guest_public_and_aparat_users_cannot_access_related_link_management(): void
     {
         $link = RelatedLink::query()->create(['label' => 'Uji', 'url' => '/berita']);
 
         $this->get(route('admin.related-links.index'))->assertRedirect(route('login'));
         $this->post(route('admin.related-links.store'), ['label' => 'X', 'url' => '/x'])->assertRedirect(route('login'));
 
-        $public = User::factory()->create(['role' => 'public']);
-        $this->actingAs($public)->get(route('admin.related-links.index'))->assertForbidden();
-        $this->actingAs($public)->post(route('admin.related-links.store'), ['label' => 'X', 'url' => '/x'])->assertForbidden();
-        $this->actingAs($public)->delete(route('admin.related-links.destroy', $link))->assertForbidden();
+        foreach (['public', 'aparat'] as $role) {
+            $user = User::factory()->create(['role' => $role]);
+            $this->actingAs($user)->get(route('admin.related-links.index'))->assertForbidden();
+            $this->actingAs($user)->post(route('admin.related-links.store'), ['label' => 'X', 'url' => '/x'])->assertForbidden();
+            $this->actingAs($user)->delete(route('admin.related-links.destroy', $link))->assertForbidden();
+        }
 
         $this->assertDatabaseCount('related_links', 1);
     }
@@ -104,7 +106,7 @@ class RelatedLinkCrudTest extends TestCase
     #[DataProvider('unsafeUrlProvider')]
     public function test_unsafe_or_invalid_urls_are_rejected(string $url): void
     {
-        $this->actingAs($this->aparat())
+        $this->actingAs($this->operator())
             ->from(route('admin.related-links.create'))
             ->post(route('admin.related-links.store'), ['label' => 'Uji', 'url' => $url, 'is_active' => '1'])
             ->assertSessionHasErrors('url');
@@ -132,7 +134,7 @@ class RelatedLinkCrudTest extends TestCase
 
     public function test_label_and_url_are_required(): void
     {
-        $this->actingAs($this->aparat())
+        $this->actingAs($this->operator())
             ->from(route('admin.related-links.create'))
             ->post(route('admin.related-links.store'), ['label' => '   ', 'url' => ''])
             ->assertSessionHasErrors(['label', 'url']);
@@ -219,9 +221,9 @@ class RelatedLinkCrudTest extends TestCase
             ->assertDontSee('<li><a href="'.route('regulations.index').'">Peraturan Desa</a></li>', false);
     }
 
-    private function aparat(): User
+    private function operator(): User
     {
-        return User::factory()->create(['role' => 'aparat']);
+        return User::factory()->create(['role' => 'operator']);
     }
 
     private function createVillage(): Village

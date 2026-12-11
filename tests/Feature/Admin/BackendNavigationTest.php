@@ -28,9 +28,9 @@ class BackendNavigationTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_aparat_sees_domain_grouped_desktop_and_mobile_navigation(): void
+    public function test_admin_sees_domain_grouped_desktop_and_mobile_navigation(): void
     {
-        $response = $this->actingAs($this->aparat())->get(route('admin.village-hamlets.index'));
+        $response = $this->actingAs($this->admin())->get(route('admin.village-hamlets.index'));
 
         $response->assertOk()
             ->assertSeeInOrder([
@@ -92,7 +92,7 @@ class BackendNavigationTest extends TestCase
         ModuleSetting::query()->create(['module_key' => 'transparency', 'is_enabled' => false]);
         ModuleManager::clearCache();
 
-        $this->actingAs($this->aparat())
+        $this->actingAs($this->admin())
             ->get(route('admin.village-hamlets.index'))
             ->assertOk()
             ->assertSee('Banjar / Dusun')
@@ -123,19 +123,19 @@ class BackendNavigationTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->actingAs($this->aparat())
+        $this->actingAs($this->admin())
             ->get(route('admin.village-hamlets.create'))
             ->assertOk()
             ->assertSee('text-indigo-700', false);
 
-        $this->actingAs($this->aparat())
+        $this->actingAs($this->admin())
             ->get(route('admin.village-hamlets.edit', $hamlet))
             ->assertOk()
             ->assertSee('text-indigo-700', false);
     }
 
-    private function aparat(): User
+    private function admin(): User
     {
-        return User::factory()->create(['role' => 'aparat']);
+        return User::factory()->create(['role' => 'admin']);
     }
 }

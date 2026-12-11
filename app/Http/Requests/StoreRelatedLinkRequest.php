@@ -10,7 +10,7 @@ class StoreRelatedLinkRequest extends FormRequest
 {
     /**
      * Akses sudah dibatasi oleh middleware grup route admin
-     * (auth, verified, role:aparat,super_admin).
+     * (auth, verified, role, admin.permission -> config/permissions.php).
      */
     public function authorize(): bool
     {

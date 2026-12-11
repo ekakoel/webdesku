@@ -38,7 +38,7 @@
                         </div>
                         <div class="news-modern-card__meta">
                             <div class="news-modern-card__meta-line">
-                                <span>Diposting: {{ $item->author?->name ?? 'Admin Desa' }}</span>
+                                <span>Diposting: {{ $item->author?->public_name ?? 'Admin Desa' }}</span>
                                 <span>{{ number_format((int) ($item->view_count ?? 0), 0, ',', '.') }} kali dilihat</span>
                             </div>
                             <span class="news-modern-card__date">

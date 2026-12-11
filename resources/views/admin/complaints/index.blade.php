@@ -116,7 +116,7 @@
                                         @endphp
                                         <article class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
                                             <p class="flex items-center gap-2 text-xs text-gray-500">
-                                                <span>{{ $response->created_at?->format('d M Y H:i') }} · {{ $response->user?->name ?? 'Sistem' }}</span>
+                                                <span>{{ $response->created_at?->format('d M Y H:i') }} · {{ $response->user?->public_name ?? 'Sistem' }}</span>
                                                 @if ($loop->first)
                                                     <span class="rounded-full bg-violet-100 px-2 py-0.5 font-semibold text-violet-800">Terbaru</span>
                                                 @endif

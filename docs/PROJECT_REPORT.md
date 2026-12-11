@@ -195,11 +195,93 @@ Admin UI must remain simple, clear, responsive, and safe for non-technical opera
 Operators can add custom links (name + destination URL) that appear as submenu items of the public header dropdown `Tautan Terkait`.
 
 - Admin menu: header group `Tautan Terkait` → `Tambah Tautan` (placed after `Tata Kelola`).
-- Routes: `admin.related-links.{index,create,store,edit,update,destroy}` inside the existing admin group (`auth`, `verified`, `role:aparat,super_admin`). Guests are redirected to login; non-operator users get 403.
+- Routes: `admin.related-links.{index,create,store,edit,update,destroy}` inside the admin group. Allowed roles: admin and operator (see Section 8.2). Guests are redirected to login; other users get 403.
 - Table: `related_links` (`label`, `url`, `open_in_new_tab`, `sort_order`, `is_active`). No `village_id`: one deployment = one village.
 - Validation: `StoreRelatedLinkRequest` / `UpdateRelatedLinkRequest` with `App\Rules\SafeLinkUrl`. Only internal paths starting with `/` or absolute `http`/`https` URLs are accepted; `javascript:`, `data:`, other schemes, protocol-relative `//host`, backslashes, and whitespace are rejected.
 - Rendering: `AppServiceProvider` view composer passes `RelatedLink::forNavigation()` (active links ordered by `sort_order`, cached 10 minutes) to the navbar partial. The cache is cleared on model `saved`/`deleted`. Labels are escaped; links opened in a new tab get `rel="noopener noreferrer"`.
 - Tests: `tests/Feature/Admin/RelatedLinkCrudTest.php`.
+
+### 8.2 Roles and Permissions
+
+Roles are stored in `users.role`. Constants live on `App\Models\User` (`ROLE_SUPER_ADMIN`, `ROLE_ADMIN`, `ROLE_OPERATOR`, `ROLE_APARAT`, `ROLE_PUBLIC`).
+
+| Role | Intended user | Scope |
+|---|---|---|
+| `super_admin` | Developer | Everything, including Super Admin > Modules. **Hidden** from every other role. |
+| `admin` | Village secretary / site owner | All village features + User Management |
+| `operator` | Website / data operator | Content, services, and village data |
+| `aparat` | Village staff | News, agendas, announcements, galleries, service requests, complaints. **Cannot delete.** |
+| `public` | Legacy self-registered account | No admin access |
+
+Permission matrix (single source of truth: `config/permissions.php`):
+
+| Area | Admin | Operator | Aparat |
+|---|:-:|:-:|:-:|
+| Dashboard, News, Agendas, Announcements, Galleries, Service Requests, Complaints | ✅ | ✅ | ✅ (no delete) |
+| Regulations, Sliders, Related Links, Service Types | ✅ | ✅ | ❌ |
+| Population, Statistics, Demographics, Hamlets, Welfare (Desil), Indicators, Assets, Land Use, SDGs, APBDes, Transparency | ✅ | ✅ | ❌ |
+| Officials, Village Map, Village Settings, Head Messages, Profile Pages, Data Lineage, User Management | ✅ | ❌ | ❌ |
+| Super Admin > Modules | super_admin only | | |
+
+Enforcement:
+
+- Admin route group: `auth`, `verified`, `role:super_admin,admin,operator,aparat`, `admin.permission`.
+- `App\Http\Middleware\EnsureAdminPermission` maps the route name (`admin.{resource}.{action}`) to `config/permissions.php`. Unmapped admin routes are denied (fail-closed). `*.destroy` routes additionally require a role listed in `permissions.delete` (admin, operator).
+- `App\Support\AdminAccess` is shared by the middleware, Gates (`access-admin-route`, `delete-records`, `manage-users`), the admin navigation, and the dashboard quick links, so hidden menus and server-side checks always agree.
+- Adding a new admin route requires adding its resource to `config/permissions.php`; `RolePermissionTest::test_every_registered_admin_route_is_mapped_in_permissions` fails otherwise.
+
+### 8.3 User Management
+
+- Menu: Tata Kelola > Manajemen User (`admin.users.{index,create,store,edit,update}`), admin and super_admin only.
+- Users are **never deleted**, only deactivated (`users.is_active`). There is no destroy route, and the self-service "Delete Account" on the Profile page was removed.
+- Business rules (`App\Services\UserManagementService`): a user cannot change their own role or deactivate themselves; at least one active `admin` must remain (super_admin is not counted); changing a user's role, deactivating them, or resetting their password ends their sessions (database session rows deleted, remember token rotated).
+- Inactive users are rejected at login (`LoginRequest`) and logged out on their next request (`EnsureUserIsActive`, appended to the `web` middleware group).
+- Super admin is hidden: excluded from the list, `edit`/`update` return 404 before validation, the role is not offered to admins, and authored content shows "Admin Desa" via `User::public_name` (public news author, complaint responder).
+- Public registration (`/register`) is closed by default: `WEBDESKU_REGISTRATION_ENABLED=false` (`config/webdesku.php`).
+- Creating a developer account on a server without running seeders: `php artisan webdesku:create-super-admin` (prompts for the password, hidden input).
+- Existing users keep their role when migrating. Legacy `aparat` users become restricted after deploy, so the super admin must appoint the first `admin` in User Management right after `php artisan migrate`.
+
+### 8.4 Error Pages and Security Hardening
+
+Error pages (`resources/views/errors/`):
+
+- One standalone layout (`errors/layout.blade.php`) with per-status views for 400, 401, 402, 403, 404, 405, 408, 410, 413, 415, 419, 422, 429, 500, 502, 503, 504, plus `4xx`/`5xx` fallbacks. Text comes from `App\Support\ErrorPage`.
+- The layout uses inline CSS only (no Vite, CDN, fonts, or the public navbar/footer), so it still renders when assets are not built or the database is down. 5xx pages never run a database query; 4xx pages may show the village name.
+- Exception messages are **never** rendered. Every page is `noindex, nofollow`.
+- 5xx pages show a reference code (`ERR-ymd-XXXXXX`). The same code is attached to the log entry as `error_reference`, so operators can find the cause without exposing details.
+- 419 offers "Kembali ke Formulir" only when the previous URL is on this host (no open redirect through a forged `Referer`).
+- 429 shows when the visitor may retry (`Retry-After`).
+
+Exception handling (`bootstrap/app.php`):
+
+- JSON errors (non-debug) return only a generic title, e.g. `{"message":"Halaman Tidak Ditemukan"}`, so model/class names from `ModelNotFoundException` are not leaked. 5xx JSON includes `reference`. Validation (422) and authentication responses keep Laravel's default format.
+- Production fail-safe: `AppServiceProvider::register()` forces `app.debug=false` when `APP_ENV=production`, even if `APP_DEBUG=true` was copied by mistake.
+
+Security headers (`App\Http\Middleware\SecurityHeaders`, global middleware, also on error pages):
+
+- `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb disabled), `Cross-Origin-Opener-Policy: same-origin`.
+- `Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'`. Script/style sources are intentionally not restricted yet because public pages still use inline scripts, CDNs, and map embeds. A full CSP is a future step.
+- `Strict-Transport-Security: max-age=31536000` only on HTTPS requests in production.
+- `X-Powered-By` is removed.
+
+Rate limiting (`AppServiceProvider::configureRateLimiting()`), per IP:
+
+| Limiter | Routes | Limit |
+|---|---|---|
+| `public-submissions` | `complaints.store`, `services.apply` | 5/minute, 30/day |
+| `ticket-lookups` | `complaints.status`, `services.status` (only when `ticket` is filled), `services.receipt` | 10/minute, 60/hour |
+| `public-exports` | `statistik.*`, `infografis.*`, `desil.*` PDF/Excel | 10/minute |
+| `auth-recovery` | `password.email`, `password.store` | 5/minute |
+
+`ticket-lookups` prevents brute-forcing ticket codes (`ADU-ymd-XXXXX`) to read citizens' complaints. If the site runs behind a proxy/CDN, configure trusted proxies so `$request->ip()` is the visitor's IP; otherwise all visitors share one limit.
+
+Production checklist:
+
+- `APP_ENV=production`, `APP_DEBUG=false`, HTTPS enabled.
+- Maintenance mode with the custom page: `php artisan down --render="errors::503"`.
+- Run `php artisan view:clear` / `php artisan optimize` after deploying new error views.
+
+Tests: `tests/Feature/ErrorPagesTest.php`.
 
 ## 9. Village Configuration Model
 

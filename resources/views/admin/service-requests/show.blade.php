@@ -70,13 +70,17 @@
                         </div>
                         <div class="flex items-center justify-between">
                             <button type="submit" class="rounded-md bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Simpan Perubahan</button>
+                            @can('delete-records')
                             <button form="delete-request-form" type="submit" class="text-sm text-red-600 hover:underline" onclick="return confirm('Hapus pengajuan ini?')">Hapus Pengajuan</button>
+                            @endcan
                         </div>
                     </form>
+                    @can('delete-records')
                     <form id="delete-request-form" action="{{ route('admin.service-requests.destroy', $serviceRequest) }}" method="POST">
                         @csrf
                         @method('DELETE')
                     </form>
+                    @endcan
                 </div>
             </div>
         </div>

@@ -20,7 +20,7 @@
             <div style="padding: 1.2rem;">
                 <h2 style="margin: 0; font-size: clamp(1.15rem, 2.4vw, 1.5rem);">{{ $news->title }}</h2>
                 <p style="margin: .45rem 0 0; color: #4b5563; font-size: .92rem;">
-                    Diposting oleh {{ $news->author?->name ?? 'Admin Desa' }} |
+                    Diposting oleh {{ $news->author?->public_name ?? 'Admin Desa' }} |
                     {{ $news->published_at?->translatedFormat('d F Y, H:i') ?? $news->created_at?->translatedFormat('d F Y, H:i') }} |
                     {{ number_format((int) ($news->view_count ?? 0), 0, ',', '.') }} kali dilihat
                 </p>

@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\RelatedLinkController as AdminRelatedLinkControll
 use App\Http\Controllers\Admin\ServiceController as AdminServiceController;
 use App\Http\Controllers\Admin\ServiceRequestController as AdminServiceRequestController;
 use App\Http\Controllers\Admin\SliderController as AdminSliderController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\VillageApbdesDocumentController as AdminVillageApbdesDocumentController;
 use App\Http\Controllers\Admin\VillageApbdesItemController as AdminVillageApbdesItemController;
 use App\Http\Controllers\Admin\VillageAssetController as AdminVillageAssetController;
@@ -61,31 +62,31 @@ Route::middleware('identifyVillage')->group(function () {
     });
     Route::middleware('module:services')->group(function () {
         Route::get('/layanan', [HomeController::class, 'services'])->name('services');
-        Route::get('/layanan/cek-status', [HomeController::class, 'serviceStatus'])->name('services.status');
+        Route::get('/layanan/cek-status', [HomeController::class, 'serviceStatus'])->middleware('throttle:ticket-lookups')->name('services.status');
         Route::get('/layanan/{slug}', [HomeController::class, 'serviceShow'])->name('services.show');
-        Route::post('/layanan/{slug}/ajukan', [HomeController::class, 'serviceApply'])->name('services.apply');
-        Route::get('/layanan/pengajuan/{token}/cetak', [HomeController::class, 'serviceReceipt'])->name('services.receipt');
+        Route::post('/layanan/{slug}/ajukan', [HomeController::class, 'serviceApply'])->middleware('throttle:public-submissions')->name('services.apply');
+        Route::get('/layanan/pengajuan/{token}/cetak', [HomeController::class, 'serviceReceipt'])->middleware('throttle:ticket-lookups')->name('services.receipt');
     });
     Route::redirect('/services', '/layanan', 301);
     Route::middleware('module:complaints')->group(function () {
         Route::get('/pengaduan', [HomeController::class, 'complaints'])->name('complaints.index');
-        Route::post('/pengaduan', [HomeController::class, 'complaintStore'])->name('complaints.store');
-        Route::get('/pengaduan/cek-status', [HomeController::class, 'complaintStatus'])->name('complaints.status');
+        Route::post('/pengaduan', [HomeController::class, 'complaintStore'])->middleware('throttle:public-submissions')->name('complaints.store');
+        Route::get('/pengaduan/cek-status', [HomeController::class, 'complaintStatus'])->middleware('throttle:ticket-lookups')->name('complaints.status');
     });
     Route::middleware('module:desil')->group(function () {
         Route::get('/analisis-desil', [DesilAnalysisController::class, 'index'])->name('desil.index');
-        Route::get('/analisis-desil/pdf', [DesilAnalysisController::class, 'pdf'])->name('desil.pdf');
-        Route::get('/analisis-desil/excel', [DesilAnalysisController::class, 'excel'])->name('desil.excel');
+        Route::get('/analisis-desil/pdf', [DesilAnalysisController::class, 'pdf'])->middleware('throttle:public-exports')->name('desil.pdf');
+        Route::get('/analisis-desil/excel', [DesilAnalysisController::class, 'excel'])->middleware('throttle:public-exports')->name('desil.excel');
     });
 
     Route::get('/statistik', [HomeController::class, 'statistik'])->name('statistik');
-    Route::get('/statistik/pdf', [HomeController::class, 'statistikPdf'])->name('statistik.pdf');
-    Route::get('/statistik/excel', [HomeController::class, 'statistikExcel'])->name('statistik.excel');
+    Route::get('/statistik/pdf', [HomeController::class, 'statistikPdf'])->middleware('throttle:public-exports')->name('statistik.pdf');
+    Route::get('/statistik/excel', [HomeController::class, 'statistikExcel'])->middleware('throttle:public-exports')->name('statistik.excel');
     Route::get('/transparansi', [HomeController::class, 'transparansi'])->middleware('module:transparency')->name('transparansi');
     Route::middleware('module:infographics')->group(function () {
         Route::get('/infografis', [HomeController::class, 'infografis'])->name('infografis');
-        Route::get('/infografis/pdf', [InfographicsExportController::class, 'pdf'])->name('infografis.pdf');
-        Route::get('/infografis/excel', [InfographicsExportController::class, 'excel'])->name('infografis.excel');
+        Route::get('/infografis/pdf', [InfographicsExportController::class, 'pdf'])->middleware('throttle:public-exports')->name('infografis.pdf');
+        Route::get('/infografis/excel', [InfographicsExportController::class, 'excel'])->middleware('throttle:public-exports')->name('infografis.excel');
     });
     Route::get('/galeri', [HomeController::class, 'galeri'])->middleware('module:galleries')->name('galeri');
     Route::get('/pengumuman', [HomeController::class, 'pengumuman'])->middleware('module:announcements')->name('pengumuman');
@@ -97,7 +98,7 @@ Route::middleware('identifyVillage')->group(function () {
 });
 
 Route::get('/dashboard', function () {
-    if (Auth::user()?->isAparat() || Auth::user()?->isSuperAdmin()) {
+    if (Auth::user()?->canAccessAdminPanel()) {
         return redirect()->route('admin.dashboard');
     }
 
@@ -107,12 +108,13 @@ Route::get('/dashboard', function () {
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-Route::middleware(['auth', 'verified', 'role:aparat,super_admin'])->prefix('admin')->name('admin.')->group(function () {
+// Hak akses per fitur ditegakkan oleh 'admin.permission' berdasarkan config/permissions.php.
+Route::middleware(['auth', 'verified', 'role:super_admin,admin,operator,aparat', 'admin.permission'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', AdminDashboardController::class)->name('dashboard');
-    Route::resource('berita', AdminNewsController::class)->middleware('module:news')->except(['show'])->names('news');
+    Route::resource('berita', AdminNewsController::class)->middleware('module:news')->except(['show'])->names('news')
+        ->parameters(['berita' => 'news']);
     Route::resource('agendas', AdminAgendaController::class)->middleware('module:agendas')->except(['show']);
     Route::post('agendas/resolve-map-link', [AdminAgendaController::class, 'resolveMapLink'])->middleware('module:agendas')->name('agendas.resolve-map-link');
     Route::resource('announcements', AdminAnnouncementController::class)->middleware('module:announcements')->except(['show']);
@@ -156,6 +158,7 @@ Route::middleware(['auth', 'verified', 'role:aparat,super_admin'])->prefix('admi
     Route::post('village-settings/sync-instagram', [AdminVillageSettingController::class, 'syncInstagram'])->name('village-settings.sync-instagram');
     Route::get('data-lineage', [AdminDataLineageController::class, 'index'])->name('data-lineage.index');
     Route::resource('related-links', AdminRelatedLinkController::class)->except(['show']);
+    Route::resource('users', AdminUserController::class)->except(['show', 'destroy']);
     Route::get('village-map', [VillageMapController::class, 'edit'])->name('village-map.edit');
     Route::put('village-map', [VillageMapController::class, 'update'])->name('village-map.update');
     Route::post('village-map/import-big', [VillageMapController::class, 'importBig'])->name('village-map.import-big');

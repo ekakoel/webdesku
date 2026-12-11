@@ -14,7 +14,7 @@ class VillagePopulationDemographicCrudTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_aparat_can_create_update_and_delete_published_hamlet_demographic(): void
+    public function test_operator_can_create_update_and_delete_published_hamlet_demographic(): void
     {
         [$village, $user] = $this->villageAndAparat();
         $hamlet = VillageHamlet::query()->create(['village_id' => $village->id, 'name' => 'Banjar Uji', 'normalized_name' => 'BANJAR UJI', 'is_active' => true]);
@@ -99,7 +99,7 @@ class VillagePopulationDemographicCrudTest extends TestCase
 
     private function villageAndAparat(): array
     {
-        return [Village::query()->create($this->villageAttributes('desa-uji', 'Desa Uji')), User::factory()->create(['role' => 'aparat'])];
+        return [Village::query()->create($this->villageAttributes('desa-uji', 'Desa Uji')), User::factory()->create(['role' => 'operator'])];
     }
 
     private function villageAttributes(string $slug, string $name): array

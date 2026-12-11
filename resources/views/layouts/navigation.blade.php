@@ -87,16 +87,26 @@
                 ['route' => 'admin.profile-pages.index', 'active' => 'admin.profile-pages.*', 'label' => 'Halaman Profil Desa'],
             ] : []),
         ]]]],
-        ['label' => 'Tata Kelola', 'width' => 'w-64', 'sections' => [['items' => [[
-            'route' => 'admin.data-lineage.index', 'active' => 'admin.data-lineage.*', 'label' => 'Data Lineage & Governance',
-        ]]]]],
+        ['label' => 'Tata Kelola', 'width' => 'w-64', 'sections' => [['items' => [
+            ['route' => 'admin.data-lineage.index', 'active' => 'admin.data-lineage.*', 'label' => 'Data Lineage & Governance'],
+            ['route' => 'admin.users.index', 'active' => 'admin.users.*', 'label' => 'Manajemen User'],
+        ]]]],
         ['label' => 'Tautan Terkait', 'width' => 'w-64', 'sections' => [['items' => [[
             'route' => 'admin.related-links.index', 'active' => 'admin.related-links.*', 'label' => 'Tambah Tautan',
         ]]]]],
     ];
     $adminMenuGroups = collect($adminMenuGroups)
         ->map(function (array $group) {
+            // Sembunyikan menu yang tidak diizinkan untuk role user (config/permissions.php).
             $group['sections'] = collect($group['sections'])
+                ->map(function (array $section) {
+                    $section['items'] = array_values(array_filter(
+                        $section['items'],
+                        fn (array $item) => \App\Support\AdminAccess::canAccessRoute(auth()->user(), $item['route'])
+                    ));
+
+                    return $section;
+                })
                 ->filter(fn (array $section) => count($section['items']) > 0)
                 ->values()
                 ->all();
@@ -119,7 +129,7 @@
                         @if (auth()->user()?->isSuperAdmin())
                             <x-nav-link :href="route('super-admin.modules.index')" :active="request()->routeIs('super-admin.modules.*')">{{ __('Super Admin') }}</x-nav-link>
                         @endif
-                        @if (auth()->user()?->isAparat() || auth()->user()?->isSuperAdmin())
+                        @if (auth()->user()?->canAccessAdminPanel())
                             @foreach ($adminMenuGroups as $group)
                                 @php
                                     $groupActive = collect($group['sections'])->flatMap(fn (array $section) => $section['items'])->contains(fn (array $item) => request()->routeIs($item['active']));
@@ -154,7 +164,7 @@
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger"><button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150"><div>{{ Auth::user()->name }}</div><div class="ms-1"><svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" /></svg></div></button></x-slot>
                     <x-slot name="content">
-                        @if (auth()->user()?->isAparat() || auth()->user()?->isSuperAdmin())<x-dropdown-link :href="route('admin.dashboard')">{{ __('Admin Dashboard') }}</x-dropdown-link>@endif
+                        @if (auth()->user()?->canAccessAdminPanel())<x-dropdown-link :href="route('admin.dashboard')">{{ __('Admin Dashboard') }}</x-dropdown-link>@endif
                         <x-dropdown-link :href="route('profile.edit')">{{ __('Profile') }}</x-dropdown-link>
                         <form method="POST" action="{{ route('logout') }}">@csrf <x-dropdown-link :href="route('logout')" onclick="event.preventDefault(); this.closest('form').submit();">{{ __('Log Out') }}</x-dropdown-link></form>
                     </x-slot>
@@ -166,7 +176,7 @@
     <div :class="{'block': open, 'hidden': ! open}" class="hidden sm:hidden">
         <div class="pt-2 pb-3 space-y-1">
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">{{ __('Dashboard') }}</x-responsive-nav-link>
-            @if (auth()->user()?->isAparat() || auth()->user()?->isSuperAdmin())
+            @if (auth()->user()?->canAccessAdminPanel())
                 <x-responsive-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.dashboard')">{{ __('Admin Desa') }}</x-responsive-nav-link>
                 @foreach ($adminMenuGroups as $group)
                     <div class="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ $group['label'] }}</div>

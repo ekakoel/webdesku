@@ -173,7 +173,7 @@ Untuk halaman frontend publik selain home, ikuti `docs/frontend-standardization.
 
 ## 9. Role dan Admin Area
 
-Admin area ditujukan untuk operator/aparat desa pada satu deployment desa.
+Admin area ditujukan untuk admin, operator, dan aparat desa pada satu deployment desa. Role dan matriks hak aksesnya dijelaskan di `docs/PROJECT_REPORT.md` bagian 8.2, dengan sumber kebenaran `config/permissions.php`.
 
 Prinsip:
 
