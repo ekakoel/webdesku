@@ -234,7 +234,8 @@ Enforcement:
 
 - Menu: Tata Kelola > Manajemen User (`admin.users.{index,create,store,edit,update}`), admin and super_admin only.
 - Users are **never deleted**, only deactivated (`users.is_active`). There is no destroy route, and the self-service "Delete Account" on the Profile page was removed.
-- Business rules (`App\Services\UserManagementService`): a user cannot change their own role or deactivate themselves; at least one active `admin` must remain (super_admin is not counted); changing a user's role, deactivating them, or resetting their password ends their sessions (database session rows deleted, remember token rotated).
+- Business rules (`App\Services\UserManagementService`): a user cannot change their own role or deactivate themselves; at least one active `admin` must remain (super_admin is not counted).
+- Session handling: session rows are **never deleted** (deleting them made forms already open in the target's browser fail with 419). Instead, a new role applies on the target's next request (permissions are read per request); a deactivated user is signed out with a message by `EnsureUserIsActive`; after a password reset, the target's other sessions are signed out by Laravel's `AuthenticateSession` (appended to the `web` group). The "remember me" token is rotated on deactivation and password reset.
 - Inactive users are rejected at login (`LoginRequest`) and logged out on their next request (`EnsureUserIsActive`, appended to the `web` middleware group).
 - Super admin is hidden: excluded from the list, `edit`/`update` return 404 before validation, the role is not offered to admins, and authored content shows "Admin Desa" via `User::public_name` (public news author, complaint responder).
 - Public registration (`/register`) is closed by default: `WEBDESKU_REGISTRATION_ENABLED=false` (`config/webdesku.php`).

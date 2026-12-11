@@ -11,8 +11,15 @@ use Illuminate\Validation\ValidationException;
  * Aturan bisnis Manajemen User:
  * - user tidak pernah dihapus, hanya dinonaktifkan;
  * - user tidak dapat mengubah role atau menonaktifkan akunnya sendiri;
- * - harus selalu tersisa minimal satu admin aktif (super admin tidak dihitung);
- * - perubahan role, status nonaktif, atau password memutus sesi user tersebut.
+ * - harus selalu tersisa minimal satu admin aktif (super admin tidak dihitung).
+ *
+ * Sesi user TIDAK dihapus dari tabel sessions. Menghapusnya membuat formulir
+ * yang sedang terbuka di browser user tersebut gagal dengan 419 (token CSRF
+ * kehilangan sesinya). Sebagai gantinya:
+ * - role baru langsung berlaku karena hak akses dibaca ulang setiap request;
+ * - user nonaktif dikeluarkan dengan rapi oleh EnsureUserIsActive;
+ * - setelah password direset, sesi lain dikeluarkan oleh AuthenticateSession;
+ * - token "ingat saya" dirotasi saat dinonaktifkan/reset password.
  */
 class UserManagementService
 {
@@ -84,8 +91,8 @@ class UserManagementService
 
             $target->save();
 
-            if (($roleChanged || $deactivated || $passwordChanged) && ! $actor->is($target)) {
-                $this->terminateSessions($target);
+            if (($deactivated || $passwordChanged) && ! $actor->is($target)) {
+                $this->rotateRememberToken($target);
             }
 
             return $target;
@@ -102,17 +109,10 @@ class UserManagementService
     }
 
     /**
-     * Memutus seluruh sesi dan token "ingat saya" milik user.
+     * Membatalkan cookie "ingat saya" milik user di semua perangkat.
      */
-    private function terminateSessions(User $user): void
+    private function rotateRememberToken(User $user): void
     {
         $user->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
-
-        if (config('session.driver') === 'database') {
-            DB::connection(config('session.connection'))
-                ->table(config('session.table', 'sessions'))
-                ->where('user_id', $user->getKey())
-                ->delete();
-        }
     }
 }

@@ -25,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->web(append: [
             \App\Http\Middleware\EnsureUserIsActive::class,
+            // Mengeluarkan sesi lain dengan rapi (redirect ke login, bukan 419)
+            // setelah password user diubah/direset.
+            \Illuminate\Session\Middleware\AuthenticateSession::class,
         ]);
         // Global agar halaman error (termasuk 404 route tidak dikenal) ikut mendapat header keamanan.
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);

@@ -3,7 +3,9 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\User;
+use App\Services\UserManagementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -219,6 +221,86 @@ class UserManagementTest extends TestCase
         // Login baru ditolak.
         $this->post('/login', ['email' => $operator->email, 'password' => 'password'])->assertSessionHasErrors('email');
         $this->assertGuest();
+    }
+
+    /**
+     * Regresi: menghapus baris sesi target membuat formulir yang sedang
+     * terbuka di browser target gagal dengan 419 (token CSRF tanpa sesi).
+     */
+    public function test_user_management_never_deletes_session_rows(): void
+    {
+        $admin = $this->user('admin');
+        $target = $this->user('aparat');
+        DB::table('sessions')->insert([
+            'id' => 'sesi-target-di-browser-lain',
+            'user_id' => $target->id,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'test',
+            'payload' => base64_encode(serialize([])),
+            'last_activity' => now()->timestamp,
+        ]);
+
+        foreach ([
+            ['role' => 'operator', 'is_active' => '1'],
+            ['role' => 'operator', 'is_active' => '0'],
+            ['role' => 'aparat', 'is_active' => '1', 'password' => self::STRONG_PASSWORD, 'password_confirmation' => self::STRONG_PASSWORD],
+        ] as $change) {
+            $this->actingAs($admin)->put(route('admin.users.update', $target), [
+                'name' => $target->name, 'email' => $target->email, ...$change,
+            ])->assertSessionHasNoErrors();
+        }
+
+        $this->assertDatabaseHas('sessions', ['id' => 'sesi-target-di-browser-lain']);
+    }
+
+    public function test_role_change_takes_effect_on_the_target_next_request_without_logout(): void
+    {
+        $admin = $this->user('admin');
+        $target = $this->user('aparat');
+
+        $this->actingAs($target)->get(route('admin.village-populations.index'))->assertForbidden();
+
+        $this->actingAs($admin)->put(route('admin.users.update', $target), [
+            'name' => $target->name, 'email' => $target->email, 'role' => 'operator', 'is_active' => '1',
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($target->fresh())->get(route('admin.village-populations.index'))->assertOk();
+        $this->assertAuthenticatedAs($target->fresh());
+    }
+
+    public function test_password_reset_by_admin_signs_out_the_targets_other_sessions(): void
+    {
+        $target = $this->user('aparat');
+
+        // Target login lewat form agar AuthenticateSession menyimpan sidik password di sesi.
+        $this->post('/login', ['email' => $target->email, 'password' => 'password']);
+        $this->get(route('admin.dashboard'))->assertOk();
+
+        app(UserManagementService::class)->update($this->user('admin'), $target, [
+            'name' => $target->name, 'email' => $target->email, 'role' => 'aparat', 'is_active' => true,
+            'password' => self::STRONG_PASSWORD,
+        ]);
+
+        // Simulasikan request baru dari browser target (guard memuat ulang user dari DB).
+        $this->app['auth']->forgetGuards();
+
+        $this->get(route('admin.dashboard'))->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_changing_own_password_keeps_current_session(): void
+    {
+        $user = $this->user('admin');
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password']);
+        $this->put('/password', [
+            'current_password' => 'password',
+            'password' => self::STRONG_PASSWORD,
+            'password_confirmation' => self::STRONG_PASSWORD,
+        ])->assertSessionHasNoErrors();
+
+        $this->get(route('admin.dashboard'))->assertOk();
+        $this->assertAuthenticatedAs($user->fresh());
     }
 
     public function test_reactivated_user_can_log_in_again(): void
