@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\DataLineageController as AdminDataLineageControll
 use App\Http\Controllers\Admin\GalleryController as AdminGalleryController;
 use App\Http\Controllers\Admin\NewsController as AdminNewsController;
 use App\Http\Controllers\Admin\RegulationController as AdminRegulationController;
+use App\Http\Controllers\Admin\RelatedLinkController as AdminRelatedLinkController;
 use App\Http\Controllers\Admin\ServiceController as AdminServiceController;
 use App\Http\Controllers\Admin\ServiceRequestController as AdminServiceRequestController;
 use App\Http\Controllers\Admin\SliderController as AdminSliderController;
@@ -154,6 +155,7 @@ Route::middleware(['auth', 'verified', 'role:aparat,super_admin'])->prefix('admi
     Route::put('village-settings', [AdminVillageSettingController::class, 'update'])->name('village-settings.update');
     Route::post('village-settings/sync-instagram', [AdminVillageSettingController::class, 'syncInstagram'])->name('village-settings.sync-instagram');
     Route::get('data-lineage', [AdminDataLineageController::class, 'index'])->name('data-lineage.index');
+    Route::resource('related-links', AdminRelatedLinkController::class)->except(['show']);
     Route::get('village-map', [VillageMapController::class, 'edit'])->name('village-map.edit');
     Route::put('village-map', [VillageMapController::class, 'update'])->name('village-map.update');
     Route::post('village-map/import-big', [VillageMapController::class, 'importBig'])->name('village-map.import-big');

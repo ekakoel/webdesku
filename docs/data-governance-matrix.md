@@ -98,6 +98,12 @@ Semua komponen di bawah wajib menampilkan data dari tabel database yang disebutk
 - Batas data publik: hanya rekapitulasi KK per desil dan Banjar; kode referensi, nama, NIK, nomor KK, alamat, dan data individu tidak ditampilkan.
 - Kualitas data: Banjar belum terpetakan, desil kosong/tidak valid, dan penanda luar wilayah dihitung sebagai temuan verifikasi tanpa perubahan otomatis.
 
+14. **Header Publik > Dropdown Tautan Terkait**
+- Sumber data: `related_links` (hanya `is_active = true`, urut `sort_order`)
+- Backend CRUD: `admin.related-links.*` (menu admin: Tautan Terkait > Tambah Tautan)
+- Halaman publik: navbar seluruh halaman publik (`layouts.partials.navbar`), setelah dropdown Informasi
+- Catatan: dropdown disembunyikan jika tidak ada tautan aktif. URL hanya boleh path internal `/...` atau `http/https` (divalidasi `App\Rules\SafeLinkUrl`).
+
 ## Catatan Implementasi Teknis
 - `HomeController::resolveApbdesDataset()` dipakai bersama oleh Transparansi dan Infografis agar perhitungan tahun aktif dan summary APBDes konsisten.
 - `HomeController::resolveLatestPopulationStatsByCategory()` dipakai bersama oleh Gambaran dan Infografis Penduduk.

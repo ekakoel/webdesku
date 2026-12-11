@@ -152,6 +152,13 @@ Core public capabilities include:
 
 Optional public modules may be hidden/disabled through module settings. Module settings are application-level, not tenant-level.
 
+Public header navigation (`resources/views/layouts/partials/navbar.blade.php`) order:
+
+`Beranda | Profil Desa | Data Desa | Statistik | Informasi (Berita, Agenda, Pengumuman, Peraturan Desa, Galeri) | Tautan Terkait | Pengaduan`
+
+- `Peraturan Desa` lives inside the `Informasi` dropdown; `Informasi` is shown when at least one of the news, agendas, announcements, regulations, or galleries modules is enabled.
+- `Tautan Terkait` is an operator-managed dropdown (see Section 8.1). It is hidden automatically while there is no active link.
+
 ## 8. Administration Layer
 
 The `/admin` area is for authorized village operators in the current single-village deployment.
@@ -178,9 +185,21 @@ Admin capabilities include CRUD and management flows for:
 - village head messages,
 - village settings,
 - village map,
-- data lineage.
+- data lineage,
+- related links (Tautan Terkait).
 
 Admin UI must remain simple, clear, responsive, and safe for non-technical operators.
+
+### 8.1 Tautan Terkait (Related Links)
+
+Operators can add custom links (name + destination URL) that appear as submenu items of the public header dropdown `Tautan Terkait`.
+
+- Admin menu: header group `Tautan Terkait` → `Tambah Tautan` (placed after `Tata Kelola`).
+- Routes: `admin.related-links.{index,create,store,edit,update,destroy}` inside the existing admin group (`auth`, `verified`, `role:aparat,super_admin`). Guests are redirected to login; non-operator users get 403.
+- Table: `related_links` (`label`, `url`, `open_in_new_tab`, `sort_order`, `is_active`). No `village_id`: one deployment = one village.
+- Validation: `StoreRelatedLinkRequest` / `UpdateRelatedLinkRequest` with `App\Rules\SafeLinkUrl`. Only internal paths starting with `/` or absolute `http`/`https` URLs are accepted; `javascript:`, `data:`, other schemes, protocol-relative `//host`, backslashes, and whitespace are rejected.
+- Rendering: `AppServiceProvider` view composer passes `RelatedLink::forNavigation()` (active links ordered by `sort_order`, cached 10 minutes) to the navbar partial. The cache is cleared on model `saved`/`deleted`. Labels are escaped; links opened in a new tab get `rel="noopener noreferrer"`.
+- Tests: `tests/Feature/Admin/RelatedLinkCrudTest.php`.
 
 ## 9. Village Configuration Model
 

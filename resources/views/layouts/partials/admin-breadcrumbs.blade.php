@@ -43,6 +43,7 @@
         'village-map' => 'Peta Desa',
         'village-land-use-areas' => 'Luas Wilayah',
         'data-lineage' => 'Data Lineage & Governance',
+        'related-links' => 'Daftar Tautan',
     ];
 
     $groupLabels = [
@@ -74,6 +75,7 @@
         'head-messages' => 'Profil Desa',
         'profile-pages' => 'Profil Desa',
         'data-lineage' => 'Tata Kelola',
+        'related-links' => 'Tautan Terkait',
     ];
 
     $resourceRoutes = [
@@ -106,6 +108,7 @@
         'village-map' => 'admin.village-map.edit',
         'village-land-use-areas' => 'admin.village-land-use-areas.index',
         'data-lineage' => 'admin.data-lineage.index',
+        'related-links' => 'admin.related-links.index',
     ];
 
     $actionLabels = [

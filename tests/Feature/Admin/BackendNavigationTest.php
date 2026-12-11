@@ -39,7 +39,10 @@ class BackendNavigationTest extends TestCase
                 'Data Desa',
                 'Profil Desa',
                 'Tata Kelola',
+                'Tautan Terkait',
             ])
+            ->assertSee('Tambah Tautan')
+            ->assertSee(route('admin.related-links.index'), false)
             ->assertSee('Kependudukan')
             ->assertSee('Banjar / Dusun')
             ->assertSee('Geografi &amp; Wilayah', false)
@@ -78,7 +81,8 @@ class BackendNavigationTest extends TestCase
             ->assertOk()
             ->assertDontSee('Konten Website')
             ->assertDontSee('Data Desa')
-            ->assertDontSee('Tata Kelola');
+            ->assertDontSee('Tata Kelola')
+            ->assertDontSee('Tambah Tautan');
     }
 
     public function test_disabled_modules_hide_their_navigation_items(): void

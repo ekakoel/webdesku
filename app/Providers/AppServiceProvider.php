@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\RelatedLink;
 use App\Support\ModuleManager;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\View;
@@ -34,6 +35,10 @@ class AppServiceProvider extends ServiceProvider
                 'profile' => ModuleManager::isEnabled('profile'),
                 'regulations' => ModuleManager::isEnabled('regulations'),
             ]);
+        });
+
+        View::composer('layouts.partials.navbar', function ($view): void {
+            $view->with('relatedLinks', RelatedLink::forNavigation());
         });
     }
 }

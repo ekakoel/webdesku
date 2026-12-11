@@ -55,7 +55,7 @@
                     </li>
                 @endif
                 @include('admin.partials.desil_navigation')
-                @if ($newsModuleEnabled || $agendaModuleEnabled || $announcementsModuleEnabled || $galleriesModuleEnabled)
+                @if ($newsModuleEnabled || $agendaModuleEnabled || $announcementsModuleEnabled || $regulationsModuleEnabled || $galleriesModuleEnabled)
                     <li class="menu__item menu__item--dropdown">
                         <a href="#" class="profile-dropdown-trigger">Informasi</a>
                         <div class="menu__dropdown">
@@ -68,14 +68,24 @@
                             @if ($announcementsModuleEnabled)
                                 <a href="{{ route('pengumuman') }}">Pengumuman</a>
                             @endif
+                            @if ($regulationsModuleEnabled)
+                                <a href="{{ route('regulations.index') }}">Peraturan Desa</a>
+                            @endif
                             @if ($galleriesModuleEnabled)
                                 <a href="{{ route('galeri') }}">Galeri</a>
                             @endif
                         </div>
                     </li>
                 @endif
-                @if ($regulationsModuleEnabled)
-                    <li><a href="{{ route('regulations.index') }}">Peraturan Desa</a></li>
+                @if (($relatedLinks ?? collect())->isNotEmpty())
+                    <li class="menu__item menu__item--dropdown">
+                        <a href="#" class="profile-dropdown-trigger">Tautan Terkait</a>
+                        <div class="menu__dropdown">
+                            @foreach ($relatedLinks as $relatedLink)
+                                <a href="{{ $relatedLink->url }}" @if ($relatedLink->open_in_new_tab) target="_blank" rel="noopener noreferrer" @endif>{{ $relatedLink->label }}</a>
+                            @endforeach
+                        </div>
+                    </li>
                 @endif
                 @if ($complaintsModuleEnabled)
                     <li><a href="{{ route('complaints.index') }}">Pengaduan</a></li>

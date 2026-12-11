@@ -90,6 +90,9 @@
         ['label' => 'Tata Kelola', 'width' => 'w-64', 'sections' => [['items' => [[
             'route' => 'admin.data-lineage.index', 'active' => 'admin.data-lineage.*', 'label' => 'Data Lineage & Governance',
         ]]]]],
+        ['label' => 'Tautan Terkait', 'width' => 'w-64', 'sections' => [['items' => [[
+            'route' => 'admin.related-links.index', 'active' => 'admin.related-links.*', 'label' => 'Tambah Tautan',
+        ]]]]],
     ];
     $adminMenuGroups = collect($adminMenuGroups)
         ->map(function (array $group) {
